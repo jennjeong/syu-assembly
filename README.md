@@ -4,7 +4,7 @@
 
 - 주소(예정): https://syu-statement.jenxhiy.pro
 - 개인정보 보호책임자: Worker secret `PRIVACY_OFFICER`에 등록하며 처리방침에만 표시
-- 상태: **접수 전.** `COLLECTION_ENABLED`가 `"false"`인 동안 이메일과 투표를 받지 않습니다.
+- 상태: 2026-12-24 운영자가 접수를 승인했습니다(production `COLLECTION_ENABLED`가 `"true"`). 안건과 처리방침을 확정 게시하고 일시정지를 풀어야 투표가 열립니다.
 
 ## 구조
 

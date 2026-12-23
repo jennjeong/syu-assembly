@@ -34,7 +34,7 @@
       // 보호책임자(PRIVACY_OFFICER)는 공개 저장소에 남지 않도록 Worker secret으로 등록한다.
       // COLLECTION_ENABLED는 운영자의 최종 공개 승인 후에만 "true"로 바꾼다.
       "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "Live" }] },
-      "vars": { "APP_ENV": "production", "COLLECTION_ENABLED": "false", "MAINTENANCE": "false", "MAIL_DAILY_LIMIT": "2000" },
+      "vars": { "APP_ENV": "production", "COLLECTION_ENABLED": "true", "MAINTENANCE": "false", "MAIL_DAILY_LIMIT": "2000" },
       "d1_databases": [
         { "binding": "DB", "database_name": "syu-statement-production", "database_id": "79b5b078-6f34-4f7d-983e-933dfd4f7c32", "migrations_dir": "drizzle" }
       ]
