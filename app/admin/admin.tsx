@@ -1,5 +1,6 @@
 'use client'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { percent } from '@/lib/site'
 import { ApiError, api, errorText } from '../api'
 
 type Doc = { kind: 'statement' | 'notice' | 'ballot' | 'privacy'; version: number; body: string; note: string; status: string; published: number }
@@ -70,7 +71,7 @@ export function Admin() {
   return <main className="wrap admin">
     <div className="top"><h1>운영 관리</h1><button className="outline" onClick={() => run({ action: 'logout' }, '').then(() => setData(null))}>로그아웃</button></div>
     {status}
-    <section className="tiles">{[['상태', PHASE[data.phase]], ['전체 참여', `${data.total} / ${s.goal}명`], ['오늘 신규', (t?.signed ?? 0) + '명'], ['오늘 철회', (t?.withdrawn ?? 0) + '건'], ['누적 철회', data.daily.reduce((n, d) => n + d.withdrawn, 0) + '건'], ['미처리 요청', data.openRequests + '건']].map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}</section>
+    <section className="tiles">{[['상태', PHASE[data.phase]], ['전체 참여', `${data.total} / ${s.goal}명 (${percent(data.total, s.goal)})`], ['오늘 신규', (t?.signed ?? 0) + '명'], ['오늘 철회', (t?.withdrawn ?? 0) + '건'], ['누적 철회', data.daily.reduce((n, d) => n + d.withdrawn, 0) + '건'], ['미처리 요청', data.openRequests + '건']].map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}</section>
     <section><h2>공개 준비 상태</h2><ul className="checks">{Object.entries(data.checks).map(([k, ok]) => <li key={k} className={ok ? 'ok' : ''}>{ok ? '완료' : '필요'} · {k}</li>)}</ul></section>
     <section><h2>서명 설정</h2>
       <form className="row" key={`${s.opens}-${s.closes}-${s.latest}-${s.retention}-${s.goal}`} onSubmit={form(saveSettings)}>

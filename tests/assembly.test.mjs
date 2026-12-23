@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DAY, start, totp } from './harness.mjs'
+import { percent } from '../lib/site.ts'
 const using = (options, fn) => async () => { const s = await start(options); try { await fn(s) } finally { await s.stop() } }
 
 test('미리 알린 최종 종료일까지만 연장할 수 있고 삭제일은 그대로', using({}, async s => {
@@ -68,4 +69,9 @@ test('첫 화면은 소집 동의만 묻고 찬반을 유도하지 않음', usin
   const page = (await s.call('/')).text
   assert.match(page, /찬성이나 반대를 뜻하지 않습니다/); assert.match(page, /270/)
   assert.doesNotMatch(page, /촉구/)
+}))
+test('달성률은 버림으로 표시해 목표 전에는 100%가 되지 않음', using({}, async s => {
+  assert.deepEqual([[0, 270], [1, 270], [135, 270], [269, 270], [270, 270], [300, 270]].map(a => percent(...a)), ['0%', '0.3%', '50%', '99.6%', '100%', '111.1%'])
+  await s.db.prepare("INSERT INTO daily_stats VALUES('2026-12-24',101,0)").run()
+  assert.match((await s.call('/')).text, /37\.4%/)
 }))

@@ -36,7 +36,7 @@ const dialog = p => p.locator('dialog[open]')
 
 async function flow(width) {
   const page = await open(width), email = `ui${width}@syuin.ac.kr`, d = dialog(page)
-  await audit(page, `${width} 첫 화면`)
+  await page.locator('.meter strong').waitFor(); await audit(page, `${width} 첫 화면`)
   if ([320, 390, 768, 1440].includes(width)) await page.screenshot({ path: `${out}home-${width}.png` })
   if ([390, 1440].includes(width)) await page.screenshot({ path: `${out}home-full-${width}.png`, fullPage: true })
   if (width <= 900) { await page.getByLabel('메뉴', { exact: true }).click(); await audit(page, `${width} 메뉴`); await page.getByRole('link', { name: '참여 안내' }).click() }

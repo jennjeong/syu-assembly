@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, Copy, Feather, Menu, PenLine, Share2, ShieldCheck, UsersRound, Vote, X } from 'lucide-react'
 import type { Status } from '@/lib/signature'
 import type { Doc } from '@/lib/docs'
-import { BRAND, OPERATOR } from '@/lib/site'
+import { BRAND, OPERATOR, percent } from '@/lib/site'
 import { ApiError, api, errorText } from './api'
 import { Document, effective } from './document'
 import { Manage } from './manage'
@@ -105,7 +105,7 @@ export function Home({ initial, statement, notice, privacy, officer }: { initial
         <aside><div className="card">
           <b><UsersRound size={22} />소집 서명 현황</b>
           <div className="count" aria-live="polite">{status.total.toLocaleString('ko-KR')}<small>명 / {status.goal.toLocaleString('ko-KR')}명</small></div>
-          <progress max={status.goal} value={Math.min(status.total, status.goal)} aria-label="소집에 필요한 인원 대비 서명 인원" />
+          <div className="meter"><progress max={status.goal} value={Math.min(status.total, status.goal)} aria-label="소집에 필요한 인원 대비 서명 인원" /><strong>{percent(status.total, status.goal)}</strong></div>
           {sign}
           <p className="phase">{guide}</p>
           {stale && <button className="retry" onClick={refresh}>최신 인원을 불러오지 못했습니다. 다시 시도</button>}
