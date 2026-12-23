@@ -1,12 +1,14 @@
 import handler from 'vinext/server/fetch-handler'
 import { cleanup } from '../lib/cleanup'
+import { live } from '../lib/live'
+export { Live } from '../lib/live'
 
 const LOCAL = new Set(['localhost', '127.0.0.1'])
 
-function csp(nonce: string) {
+function csp(nonce: string, host: string) {
   return [
     `default-src 'none'`, `script-src 'self' 'nonce-${nonce}'`, `style-src 'self' 'nonce-${nonce}'`, `img-src 'self' data:`,
-    `font-src 'self'`, `connect-src 'self'`, `manifest-src 'self'`, `form-action 'self'`, `base-uri 'none'`, `frame-ancestors 'none'`,
+    `font-src 'self'`, `connect-src 'self' wss://${host}`, `manifest-src 'self'`, `form-action 'self'`, `base-uri 'none'`, `frame-ancestors 'none'`,
   ].join('; ')
 }
 
@@ -20,11 +22,17 @@ export default {
     // 사용하지 않는 이미지 변환 엔드포인트는 열어 두지 않는다.
     if (/^\/_(next|vinext)\/image/.test(url.pathname)) return new Response(null, { status: 404 })
 
-    // 점검 모드: 백업을 복원하는 동안 철회를 포함한 모든 변경을 막는다(docs/OPERATIONS.md).
+    // 실시간 합계. 다른 사이트에서 연결하지 못하게 출처를 확인한다.
+    if (url.pathname === '/api/live') {
+      if (request.headers.get('Upgrade') !== 'websocket' || request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 })
+      return live(env).fetch('https://live/', { headers: { Upgrade: 'websocket' } }) // 접속 IP와 쿠키는 넘기지 않는다.
+    }
+
+    // 점검 모드: 백업을 복원하는 동안 모든 변경을 막는다(docs/OPERATIONS.md).
     if (env.MAINTENANCE === 'true' && request.method !== 'GET' && request.method !== 'HEAD')
       return Response.json({ error: '점검 중입니다. 잠시 후 다시 시도해 주세요.' }, { status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '600' } })
 
-    const nonce = btoa(crypto.randomUUID()), policy = csp(nonce)
+    const nonce = btoa(crypto.randomUUID()), policy = csp(nonce, url.host)
     const headers = new Headers(request.headers)
     if (!import.meta.env.DEV) headers.set('Content-Security-Policy', policy)
     let response: Response

@@ -78,6 +78,13 @@
       "when": 1798038691787,
       "tag": "0010_personal_operator",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798038692787,
+      "tag": "0011_anonymous_ballot",
+      "breakpoints": true
     }
   ]
 }

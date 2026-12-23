@@ -21,7 +21,7 @@ test('관리자 인증: 비밀번호, OTP, 재사용, 권한 분리', async () =
   const student = await s.login('student@syuin.ac.kr')
   for (const c of [null, student, student.replace('syu_session', 'syu_admin')]) {
     assert.equal((await s.call('/api/admin', { cookie: c })).status, 401)
-    for (const action of ['settings', 'pause', 'purge', 'draft', 'publish', 'requests', 'answer', 'withdraw-email']) assert.equal((await post({ action }, c)).status, 401, action)
+    for (const action of ['settings', 'pause', 'resume', 'draft', 'publish']) assert.equal((await post({ action }, c)).status, 401, action)
   }
   let last
   for (let i = 0; i < 11; i++) last = await login({ password: 'x' }, '192.0.2.99')
@@ -30,24 +30,6 @@ test('관리자 인증: 비밀번호, OTP, 재사용, 권한 분리', async () =
 test('화면 코드에 관리자 비밀정보가 없음', async () => {
   const { text } = await s.call('/admin')
   for (const v of ['ADMIN_PASSWORD_HASH', ADMIN.password, 'JBSWY3DP']) assert.ok(!text.includes(v))
-})
-test('통계만 제공하고 명부는 제공하지 않음', async () => {
-  const c = await s.login('roster@syuin.ac.kr')
-  await s.sign(c, { name: '명부이름', studentNo: '2099888888' })
-  const r = await s.call('/api/admin', { cookie })
-  assert.equal(r.json.total, 1); assert.equal(r.json.daily[0].signed, 1)
-  assert.doesNotMatch(r.text, /명부이름|2099888888/)
-})
-test('서명자가 있으면 보유 기간 연장과 소집 문구 변경 차단, 조기 종료는 허용', async () => {
-  const st = (await s.call('/api/admin', { cookie })).json.settings, set = o => post({ action: 'settings', opens: st.opens, closes: st.closes, retention: st.retention, ...o })
-  assert.equal((await set({ closes: st.closes + DAY })).status, 409)
-  assert.equal((await set({ retention: st.retention + 1 })).status, 409)
-  assert.equal((await set({ retention: 31 })).status, 400)
-  assert.equal((await set({ closes: st.opens })).status, 400)
-  assert.equal((await set({ retention: 3, confirm: '기간 단축' })).status, 200)
-  assert.equal((await post({ action: 'draft', kind: 'statement', body: '바뀐 본문', note: '수정' })).status, 200)
-  assert.equal((await post({ action: 'publish', kind: 'statement' })).status, 409)
-  assert.ok(!(await s.call('/')).text.includes('바뀐 본문'))
 })
 test('처리방침 버전 게시와 이력, HTML 이스케이프', async () => {
   await post({ action: 'draft', kind: 'privacy', body: '# 새 방침\n\n<img src=x onerror=alert(1)></script><script>alert(2)</script> {{contact}}', note: '시험 변경' })
@@ -61,60 +43,24 @@ test('처리방침 버전 게시와 이력, HTML 이스케이프', async () => {
 })
 test('일시정지와 재개', async () => {
   await post({ action: 'pause' })
-  assert.equal((await s.call('/api/sign')).json.phase, 'paused')
+  assert.equal((await s.call('/api/vote')).json.phase, 'paused')
   await post({ action: 'resume' })
-  assert.equal((await s.call('/api/sign')).json.phase, 'open')
+  assert.equal((await s.call('/api/vote')).json.phase, 'open')
 })
-test('권리 행사 요청 접수와 처리', async () => {
-  const c = await s.login('rights@syuin.ac.kr')
-  assert.equal((await s.call('/api/me', { cookie: c, body: { kind: '임의', message: '' } })).status, 400)
-  assert.equal((await s.call('/api/me', { cookie: c, body: { kind: '처리정지', message: '요청합니다' } })).status, 200)
-  const [r] = (await post({ action: 'requests' })).json.requests
-  assert.deepEqual([r.kind, r.message, r.account], ['처리정지', '요청합니다', undefined])
-  assert.equal((await post({ action: 'answer', id: r.id, reply: '처리했습니다' })).status, 200)
-  assert.equal((await s.call('/api/me', { cookie: c })).json.requests[0].reply, '처리했습니다')
-})
-test('이메일로 서명 삭제, 감사 기록에 이메일 없음', async () => {
-  assert.equal((await post({ action: 'withdraw-email', email: 'nobody@syuin.ac.kr' })).json.found, false)
-  assert.equal((await post({ action: 'withdraw-email', email: 'roster@syuin.ac.kr' })).json.found, true)
-  assert.equal(await s.count('signatures'), 0)
+test('감사 기록에 로그인 실패를 남기되 방문자의 IP와 이메일은 남기지 않음', async () => {
+  await s.call('/api/admin', { ip: '203.0.113.200', body: { action: 'login', username: 'x', password: 'x', code: '000000' } })
   const log = JSON.stringify((await s.db.prepare('SELECT * FROM audit_log').all()).results)
-  assert.match(log, /요청에 따른 서명 삭제/); assert.match(log, /로그인 실패/); assert.doesNotMatch(log, /@/)
+  assert.match(log, /로그인 실패/); assert.doesNotMatch(log, /@|203\.0\.113\.200/)
 })
-test('자동 정리: 만료 데이터만 삭제하고 보관 기간이 지나면 명부 파기', async () => {
-  const c = await s.login('purge@syuin.ac.kr'), now = Date.now()
-  await s.sign(c, { privacy: 5 })
-  await s.requestCode('stale@syuin.ac.kr')
-  await s.cron(now)
-  assert.equal(await s.count('login_codes'), 1, '유효한 데이터는 유지')
-  assert.equal(await s.count('signatures'), 1)
-  await s.cron(now + 6 * 60_000)
-  assert.equal(await s.count('login_codes'), 0)
-  assert.ok(await s.count('login_sessions') > 0)
-  await s.cron(now + 31 * 60_000)
-  assert.equal(await s.count('login_sessions'), 0); assert.equal(await s.count('admin_sessions'), 0)
-  await s.cron(now + 31 * DAY)
-  assert.equal(await s.count('request_limits'), 0); assert.equal(await s.count('privacy_requests'), 0, '처리 후 30일 지난 요청 삭제')
-  assert.equal(await s.count('signatures'), 0)
-  const st = (await s.call('/api/sign')).json
-  assert.deepEqual([st.phase, st.total], ['purged', 1], '최종 인원 유지')
-  const run = await s.db.prepare(`SELECT * FROM job_runs WHERE kind='명부 파기'`).first()
-  assert.deepEqual([run.ok, run.removed], [1, 1])
+test('자동 정리: 만료된 인증번호, 세션, 요청 제한 기록만 삭제', async () => {
+  const now = Date.now()
+  await s.login('live@syuin.ac.kr'); await s.requestCode('stale@syuin.ac.kr')
+  await s.cron(now); assert.equal(await s.count('login_codes'), 1, '유효한 데이터는 유지')
+  await s.cron(now + 6 * 60_000); assert.equal(await s.count('login_codes'), 0); assert.ok(await s.count('login_sessions') > 0)
+  await s.cron(now + 31 * 60_000); assert.equal(await s.count('login_sessions'), 0); assert.equal(await s.count('admin_sessions'), 0)
+  await s.cron(now + 2 * DAY); assert.equal(await s.count('request_limits'), 0)
 })
-test('관리자 파기는 모집 종료 후에만 가능', async () => {
-  const t = await start()
-  try {
-    const a = await t.admin(), purge = confirm => t.call('/api/admin', { cookie: a, body: { action: 'purge', confirm } })
-    await t.sign(await t.login('p@syuin.ac.kr'))
-    assert.equal((await purge('명부 파기')).status, 409)
-    await t.db.prepare('UPDATE settings SET latest=NULL,closes=?').bind(Date.now() - 1).run()
-    assert.equal((await purge('')).status, 400)
-    assert.equal((await purge('명부 파기')).status, 200)
-    assert.equal(await t.count('signatures'), 0)
-    assert.equal((await t.requestCode('q@syuin.ac.kr')).status, 503)
-  } finally { await t.stop() }
-})
-test('파기 실패를 기록하고 한 시간에 한 번 알림', async () => {
+test('정리 실패를 기록하고 한 시간에 한 번 알림', async () => {
   const t = await start()
   try {
     await t.db.prepare('ALTER TABLE login_codes RENAME TO broken').run()
@@ -128,13 +74,13 @@ test('파기 실패를 기록하고 한 시간에 한 번 알림', async () => {
 test('처리방침이 검토본이면 접수가 열리지 않음', async () => {
   const t = await start({ open: false })
   try {
-    const a = await t.admin(), send = body => t.call('/api/admin', { cookie: a, body }), now = Date.now(), phase = async () => (await t.call('/api/sign')).json.phase
-    assert.equal((await send({ action: 'settings', opens: now - 1000, closes: now + DAY, retention: 7 })).status, 200)
+    const a = await t.admin(), send = body => t.call('/api/admin', { cookie: a, body }), now = Date.now(), phase = async () => (await t.call('/api/vote')).json.phase
+    assert.equal((await send({ action: 'settings', opens: now - 1000, closes: now + DAY })).status, 200)
     await send({ action: 'resume' })
     assert.equal(await phase(), 'setup')
     assert.equal((await send({ action: 'publish', kind: 'privacy' })).status, 200)
-    assert.equal(await phase(), 'setup', '소집 문구도 확정해야 함')
-    assert.equal((await send({ action: 'publish', kind: 'statement' })).status, 200)
+    assert.equal(await phase(), 'setup', '투표 안건도 확정해야 함')
+    assert.equal((await send({ action: 'publish', kind: 'ballot' })).status, 200)
     assert.equal(await phase(), 'open')
   } finally { await t.stop() }
 })

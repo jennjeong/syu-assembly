@@ -29,6 +29,7 @@ export async function start({ vars = {}, open = true, port } = {}) {
   const mf = new Miniflare(convertV4MiniflareOptions({
     port, modulesRoot: root + 'dist/server', modules,
     compatibilityDate: config.compatibility_date, compatibilityFlags: config.compatibility_flags, d1Databases: ['DB'],
+    durableObjects: { LIVE: { className: 'Live', useSQLite: true } },
     assets: { directory: root + 'dist/client', binding: 'ASSETS', routerConfig: { has_user_worker: true } },
     bindings: { APP_ENV: 'test', COLLECTION_ENABLED: 'true', MAIL_DAILY_LIMIT: '90', ...SECRETS, ...vars },
     async outboundService(req) {
@@ -45,7 +46,7 @@ export async function start({ vars = {}, open = true, port } = {}) {
     for (const sql of readFileSync(root + 'drizzle/' + file, 'utf8').split('--> statement-breakpoint')) await db.prepare(sql.trim()).run()
   const now = Math.floor(Date.now() / 60_000) * 60_000 // 관리자 입력란처럼 분 단위
   if (open) {
-    await db.prepare('UPDATE settings SET opens=?,closes=?,voteOpens=?,voteCloses=?,paused=0').bind(now - DAY, now + DAY, now + 2 * DAY, now + 3 * DAY).run()
+    await db.prepare('UPDATE settings SET voteOpens=?,voteCloses=?,paused=0').bind(now - DAY, now + DAY).run()
     await db.prepare('UPDATE documents SET published=?').bind(now - DAY).run()
   }
   const call = async (path, { method, body, cookie, ip = '192.0.2.1', headers = {} } = {}) => {
@@ -66,10 +67,9 @@ export async function start({ vars = {}, open = true, port } = {}) {
     if (sent.status !== 200) throw Error('code request failed: ' + sent.text)
     return (await call('/api/auth', { ...opts, body: { action: 'verify', email, code: codeOf(email) } })).cookie
   }
-  const form = { action: 'sign', name: '가상 학생', studentNo: '2099000001', student: true, agree: true, sensitive: true, transfer: true, statement: 2, privacy: 4 }
-  const sign = async (cookie, extra = {}) => call('/api/sign', { cookie, body: { ...form, until: (await call('/api/sign')).json.purgeAt, ...extra } })
+  const cast = (cookie, choice, extra) => call('/api/vote', { cookie, body: { choice, student: true, agree: true, sensitive: true, transfer: true, ballot: 1, privacy: 4, ...extra } })
   const admin = async (offset = 0) => (await call('/api/admin', { body: { action: 'login', ...ADMIN, code: totp(offset) } })).cookie
   const cron = async time => { const w = await mf.getWorker(); await w.scheduled({ scheduledTime: new Date(time ?? Date.now()), cron: '*/10 * * * *' }) }
   const count = table => db.prepare(`SELECT COUNT(*) n FROM ${table}`).first('n')
-  return { mf, db, mails, control, call, requestCode, codeOf, login, sign, admin, cron, count, stop: () => mf.dispose() }
+  return { mf, db, mails, control, call, requestCode, codeOf, login, cast, admin, cron, count, stop: () => mf.dispose() }
 }

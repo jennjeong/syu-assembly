@@ -1,27 +1,27 @@
-import { MINUTE, allow, readBody, reply, validPost } from './security'
-import { account } from './school'
-import { getSettings, votePhaseOf, type VotePhase } from './state'
+import { waitUntil } from 'cloudflare:workers'
+import { MINUTE, allow, digest, readBody, reply, setCookie, validPost } from './security'
+import { live, type Tally } from './live'
+import { COOKIE, account } from './school'
+import { getSettings, phaseOf, type Phase } from './state'
 type Env = Cloudflare.Env
-export type Choice = 'yes' | 'no'
-export type VoteStatus = {
-  phase: VotePhase; opens: number | null; closes: number | null; login: boolean; voted: boolean; turnout: number
-  /** 관리자가 종료 후 공개했을 때만 채운다. */
-  result: Record<Choice, number> | null
-}
+export type Choice = keyof Tally
+export type VoteStatus = Tally & { phase: Phase; opens: number | null; closes: number | null; goal: number; login: boolean; voted: boolean }
 
-export async function getResult(env: Env): Promise<Record<Choice, number>> {
-  const rows = await env.DB.prepare('SELECT choice,votes FROM ballot_counts').all<{ choice: Choice; votes: number }>()
-  return { yes: 0, no: 0, ...Object.fromEntries(rows.results.map(r => [r.choice, r.votes])) }
-}
+/** 로그인용 식별자와 다른 값을 써서, 로그인 기록과 투표 기록을 비밀키 없이 이어 볼 수 없게 한다. */
+const voterId = (env: Env, account: string) => digest(env.AUTH_SECRET!, 'voter:' + account)
+
+const COUNTS = 'SELECT choice,votes FROM ballot_counts'
+const tallyOf = (rows: { choice: Choice; votes: number }[]): Tally => ({ yes: 0, no: 0, ...Object.fromEntries(rows.map(r => [r.choice, r.votes])) })
+export const getTally = async (env: Env) => tallyOf((await env.DB.prepare(COUNTS).all<{ choice: Choice; votes: number }>()).results)
+
 export async function getVote(req: Request, env: Env): Promise<VoteStatus> {
-  const [id, s, result] = await Promise.all([account(req, env), getSettings(env), getResult(env)])
-  const voted = !!id && !!await env.DB.prepare('SELECT 1 FROM ballot_voters WHERE account=?').bind(id).first()
-  const phase = votePhaseOf(env, s)
-  return { phase, opens: s.voteOpens, closes: s.voteCloses, login: !!id, voted, turnout: result.yes + result.no, result: phase === 'closed' && s.voteShown ? result : null }
+  const [id, s, tally] = await Promise.all([account(req, env), getSettings(env), getTally(env)])
+  const voted = !!id && !!await env.DB.prepare('SELECT 1 FROM ballot_voters WHERE account=?').bind(await voterId(env, id)).first()
+  return { phase: phaseOf(env, s), opens: s.voteOpens, closes: s.voteCloses, goal: s.goal, login: !!id, voted, ...tally }
 }
 
 /**
- * 비밀투표. 계정에는 투표했다는 사실만, 선택은 합계만 저장한다. 둘을 잇는 값과 투표 시각은 남기지 않는다.
+ * 계정에는 투표했다는 사실만, 선택은 합계에만 더한다. 둘을 잇는 값과 투표 시각은 남기지 않는다.
  * 선택을 로그나 감사 기록에 남기지 않도록 주의한다.
  */
 export async function vote(req: Request, env: Env) {
@@ -33,22 +33,31 @@ export async function vote(req: Request, env: Env) {
   const choice = body?.choice
   if (choice !== 'yes' && choice !== 'no') return reply({ error: '찬성과 반대 가운데 하나를 골라 주세요.' }, 400)
   if (body?.student !== true || body.agree !== true || body.sensitive !== true || body.transfer !== true) return reply({ error: '필수 동의 항목을 모두 확인해 주세요.' }, 400)
-  if (votePhaseOf(env, await getSettings(env)) !== 'open') return reply({ error: '지금은 투표를 받지 않습니다.' }, 403)
+  if (phaseOf(env, await getSettings(env)) !== 'open') return reply({ error: '지금은 투표를 받지 않습니다.' }, 403)
 
-  const ballot = Number(body.ballot) || 0, privacy = Number(body.privacy) || 0, token = crypto.randomUUID()
+  const ballot = Number(body.ballot) || 0, privacy = Number(body.privacy) || 0, voter = await voterId(env, id), token = crypto.randomUUID()
+  const mine = 'EXISTS(SELECT 1 FROM ballot_voters WHERE account=?1 AND token=?2)'
   // 한 트랜잭션에서 처리한다. token은 이번 요청이 기록을 만들었는지 확인하는 데만 쓰고 바로 비운다.
-  const [inserted] = await db.batch([
+  const [inserted, , , , counts] = await db.batch([
     db.prepare(
       `INSERT INTO ballot_voters(account,token,consentVersion) SELECT ?1,?2,?3
-       WHERE EXISTS(SELECT 1 FROM settings WHERE id=1 AND voteOpens<=?4 AND voteCloses>?4)
+       WHERE EXISTS(SELECT 1 FROM settings WHERE id=1 AND paused=0 AND voteOpens<=?4 AND voteCloses>?4)
          AND ?5=(SELECT MAX(version) FROM documents WHERE kind='ballot' AND status='published')
          AND ?6=(SELECT MAX(version) FROM documents WHERE kind='privacy' AND status='published')
          AND NOT EXISTS(SELECT 1 FROM ballot_voters WHERE account=?1) RETURNING token`)
-      .bind(id, token, `ballot-${ballot}/privacy-${privacy}/sensitive/transfer`, Date.now(), ballot, privacy),
-    db.prepare('UPDATE ballot_counts SET votes=votes+1 WHERE choice=?1 AND EXISTS(SELECT 1 FROM ballot_voters WHERE account=?2 AND token=?3)').bind(choice, id, token),
-    db.prepare(`UPDATE ballot_voters SET token='' WHERE account=?1 AND token=?2`).bind(id, token),
+      .bind(voter, token, `ballot-${ballot}/privacy-${privacy}/sensitive/transfer`, Date.now(), ballot, privacy),
+    db.prepare(`UPDATE ballot_counts SET votes=votes+1 WHERE choice=?3 AND ${mine}`).bind(voter, token, choice),
+    // 투표하면 바로 로그아웃해 로그인 기록과 공용 기기에 흔적이 남지 않게 한다.
+    db.prepare(`DELETE FROM login_sessions WHERE account=?3 AND ${mine}`).bind(voter, token, id),
+    db.prepare(`UPDATE ballot_voters SET token='' WHERE account=?1 AND token=?2`).bind(voter, token),
+    db.prepare(COUNTS),
   ])
-  if (inserted.results.length) return reply({ ok: true })
-  if (await db.prepare('SELECT 1 FROM ballot_voters WHERE account=?').bind(id).first()) return reply({ error: '이미 투표한 계정입니다.' }, 409)
-  return reply({ error: '안건이나 처리방침이 바뀌었거나 투표가 끝났습니다. 새로고침 후 다시 확인해 주세요.' }, 409)
+  if (inserted.results.length) {
+    // 전송에 실패해도 표는 이미 저장됐다. 화면은 1분마다 다시 확인한다.
+    waitUntil(live(env).push(tallyOf(counts.results as { choice: Choice; votes: number }[])).catch(() => console.error('live push failed')))
+    return reply({ ok: true }, 200, setCookie(COOKIE, '', 0, 'Lax'))
+  }
+  const again = await db.prepare('SELECT 1 FROM ballot_voters WHERE account=?').bind(voter).first()
+  return again ? reply({ error: '이미 투표한 계정입니다.' }, 409)
+    : reply({ error: '안건이나 처리방침이 바뀌었거나 투표가 끝났습니다. 새로고침 후 다시 확인해 주세요.' }, 409)
 }

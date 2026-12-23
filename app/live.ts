@@ -1,0 +1,22 @@
+import { useEffect, type Dispatch, type SetStateAction } from 'react'
+import type { VoteStatus } from '@/lib/vote'
+
+/** 표가 들어오는 즉시 합계를 받아 화면에 반영한다. 연결이 끊기면 조금씩 간격을 늘려 다시 연결한다. */
+export function useLive(active: boolean, setStatus: Dispatch<SetStateAction<VoteStatus>>, refresh: () => Promise<unknown>) {
+  useEffect(() => {
+    if (!active) return
+    let ws: WebSocket, timer: ReturnType<typeof setTimeout>, tries = 0, stop = false
+    const connect = () => {
+      ws = new WebSocket(location.origin.replace('http', 'ws') + '/api/live')
+      ws.onopen = () => { tries = 0; refresh().catch(() => {}) } // 연결하기 직전에 들어온 표까지 맞춘다.
+      ws.onmessage = e => {
+        const { yes, no } = JSON.parse(e.data)
+        // 순서가 뒤바뀌어 온 예전 합계는 버린다.
+        setStatus(s => yes + no > s.yes + s.no ? { ...s, yes, no } : s)
+      }
+      ws.onclose = () => { if (!stop) timer = setTimeout(connect, Math.min(30_000, 1000 * 2 ** tries++) * (0.5 + Math.random())) }
+    }
+    connect()
+    return () => { stop = true; clearTimeout(timer); ws.close() }
+  }, [active, setStatus, refresh])
+}

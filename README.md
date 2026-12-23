@@ -1,10 +1,10 @@
-# 삼육대 학생총회 소집 서명
+# 삼육대 학생총회 소집 찬반 투표
 
-삼육대학교 학생이 개인 자격으로 운영하는 학생총회 소집 연서명과 안건 찬반 투표 사이트입니다. 소집 서명은 찬반을 묻지 않으며 투표와 따로 저장합니다. 학교나 총학생회의 공식 행사가 아닙니다.
+학생총회를 여는 데 찬성하는지 반대하는지 묻는 투표 사이트입니다. 총학생회 비상대책위원회의 공식 투표가 아니라 학생 개인이 집계합니다. 이름과 학번을 받지 않고, 찬성과 반대 수를 실시간으로 공개합니다.
 
 - 주소(예정): https://syu-statement.jenxhiy.pro
 - 개인정보 보호책임자: Worker secret `PRIVACY_OFFICER`에 등록하며 처리방침에만 표시
-- 상태: **접수 전.** `COLLECTION_ENABLED`가 `"false"`인 동안 이메일과 서명을 받지 않습니다.
+- 상태: **접수 전.** `COLLECTION_ENABLED`가 `"false"`인 동안 이메일과 투표를 받지 않습니다.
 
 ## 구조
 
@@ -12,15 +12,16 @@
 | --- | --- |
 | 화면·API | React 19, TypeScript, Vinext(App Router) |
 | 실행 | Cloudflare Workers, Cron Trigger(10분) |
+| 실시간 합계 | WebSocket, Durable Object(`lib/live.ts`) |
 | 데이터 | Cloudflare D1. 스키마는 `db/schema.ts`, 마이그레이션은 Drizzle Kit(`drizzle/`) |
 | 메일 | Resend |
 
 ```
 app/            화면(/, /vote, /privacy, /admin)과 API 라우트
-lib/            인증, 서명, 투표, 관리자, 자동 파기, 문서 버전 등 서버 로직
+lib/            인증, 투표, 실시간 합계(Durable Object), 관리자, 자동 정리, 문서 버전 등 서버 로직
 worker/         진입점: 보안 헤더, HTTPS 전환, 예약 작업
 tests/          빌드 결과물을 로컬 Workers와 D1에서 실행하는 테스트
-scripts/        관리자 생성, 배포 전 확인, 복원 시 재삭제
+scripts/        관리자 생성, 배포 전 확인
 docs/           배포, 운영, 개인정보 문서
 ```
 
@@ -35,7 +36,7 @@ npm run db:local            # 로컬 D1 생성
 npm run dev                 # http://localhost:5173
 ```
 
-로컬에서 접수 화면까지 보려면 `.dev.vars`에 `COLLECTION_ENABLED=true`를 추가하고 `/admin`에서 서명 기간을 넣고 소집 동의 문구와 처리방침을 확정 게시합니다. 실제 `RESEND_API_KEY`를 넣으면 메일이 실제로 발송됩니다.
+로컬에서 접수 화면까지 보려면 `.dev.vars`에 `COLLECTION_ENABLED=true`를 추가하고 `/admin`에서 투표 기간을 넣고 일시정지를 해제한 뒤 투표 안건과 처리방침을 확정 게시합니다. 실제 `RESEND_API_KEY`를 넣으면 메일이 실제로 발송됩니다.
 
 ## 검사
 
@@ -53,7 +54,7 @@ npm run test:ui   # 13개 해상도 화면 점검(Playwright와 Chromium 필요,
 ## 문서
 
 - [배포와 도메인 연결](docs/DEPLOYMENT.md)
-- [운영, 파기, 복원, 유출 대응](docs/OPERATIONS.md)
+- [운영, 자동 삭제, 복원, 유출 대응](docs/OPERATIONS.md)
 - [개인정보 검토와 남은 판단](docs/PRIVACY.md)
 
-서명자 데이터, 데이터베이스 내보내기 파일, 비밀값은 저장소에 올리지 않습니다.
+참여자 데이터, 데이터베이스 내보내기 파일, 비밀값은 저장소에 올리지 않습니다.

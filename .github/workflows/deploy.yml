@@ -59,9 +59,9 @@ jobs:
       - name: 배포 확인
         id: smoke
         run: |
-          curl -fsS --retry 10 --retry-all-errors --retry-delay 6 "$SITE_URL/api/sign" | grep -q '"phase"'
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 6 "$SITE_URL/api/vote" | grep -q '"phase"'
           curl -fsS "$SITE_URL/" -o page.html
-          grep -q '안건과 소집 동의' page.html
+          grep -q '학생총회 소집에 찬성하십니까' page.html
           # Cloudflare 방문 분석 스크립트가 끼어들면 처리방침과 어긋난다.
           if grep -q cloudflareinsights page.html; then exit 1; fi
       - name: 실패하면 이전 버전으로 롤백

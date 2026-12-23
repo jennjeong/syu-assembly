@@ -15,7 +15,7 @@ export default async function Privacy({ searchParams }: { searchParams: Promise<
   ])
   const doc = rows.results.find(d => String(d.version) === v) ?? rows.results[0]
   return <main className="wrap policy page">
-    <p><a href="/">← 서명으로 돌아가기</a></p>
+    <p><a href="/">← 처음으로 돌아가기</a></p>
     <h1>개인정보 처리방침</h1>
     <p>버전 {doc.version} · {effective(doc.published)}{doc !== rows.results[0] && ' · 이전 버전입니다'}</p>
     <Document body={fill(doc.body, env, settings)} level={2} />
