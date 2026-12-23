@@ -112,20 +112,28 @@ try {
   const during = await open(390); await during.getByRole('link', { name: '찬반 투표하기' }).waitFor(); await audit(during, '390 투표 중 첫 화면'); await during.screenshot({ path: `${out}home-voting-390.png` }); await during.context().close()
   for (let i = 0; i < WIDTHS.length; i += 4) for (const r of await Promise.allSettled(WIDTHS.slice(i, i + 4).map(votePage))) if (r.status === 'rejected') problems.push('투표 ' + String(r.reason?.message).slice(0, 600))
   await s.sign(await s.login('trend@syuin.ac.kr', { ip: '192.0.2.50' }))
+  await s.db.prepare('UPDATE settings SET voteOpens=voteOpens-voteOpens%60000').run()
   const p = await open(1280, '/admin')
   await p.getByLabel('아이디').fill(ADMIN.username); await p.getByLabel('비밀번호').fill(ADMIN.password); await p.getByLabel(/인증 앱/).fill(totp()); await p.getByRole('button', { name: '로그인' }).click()
   await p.getByRole('heading', { name: '서명 설정' }).waitFor()
   for (const w of [1280, 390, 320]) { await p.setViewportSize({ width: w, height: 900 }); await audit(p, `${w} 관리자`); if (w > 320) await p.screenshot({ path: `${out}admin-${w}.png`, fullPage: true }) }
+  // 달력: 화살표로 다음 날, 23:59를 골라 저장하면 한국 시간으로 저장된다.
+  const closes = await s.db.prepare('SELECT voteCloses FROM settings').first('voteCloses'), kst = new Date(closes + 9 * 3_600_000)
+  await p.getByRole('button', { name: /투표 종료/ }).click()
+  for (const w of [320, 390, 1280]) { await p.setViewportSize({ width: w, height: 780 }); await audit(p, `${w} 달력`); await p.screenshot({ path: `${out}calendar-${w}.png` }) }
+  await dialog(p).locator('[aria-pressed=true]').focus(); await p.keyboard.press('ArrowRight'); await dialog(p).getByRole('button', { name: '23:59', exact: true }).click(); await dialog(p).getByRole('button', { name: /23:59 선택/ }).click()
+  await p.getByRole('button', { name: '투표 기간 저장' }).click(); await p.getByText('투표 기간을 저장했습니다.').waitFor()
+  assert.equal(await s.db.prepare('SELECT voteCloses FROM settings').first('voteCloses'), Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate() + 1, 14, 59))
   // 기간을 줄이면 확인 문구를 묻고, 취소하면 저장하지 않는다.
-  p.once('dialog', dlg => dlg.dismiss()); await p.getByLabel('종료 후 보관(일)').fill('3'); await p.getByRole('button', { name: '저장', exact: true }).click()
+  await p.getByLabel('종료 후 보관(일)').fill('3'); await p.getByRole('button', { name: '저장', exact: true }).click(); await dialog(p).getByRole('button', { name: '취소' }).click()
   assert.equal(await s.db.prepare('SELECT retention FROM settings').first('retention'), 7)
-  p.once('dialog', dlg => dlg.accept('기간 단축')); await p.getByRole('button', { name: '저장', exact: true }).click(); await p.getByText('서명 설정을 저장했습니다.').waitFor()
+  await p.getByRole('button', { name: '저장', exact: true }).click(); await dialog(p).getByLabel(/기간 단축/).fill('기간 단축'); await dialog(p).getByRole('button', { name: '기간 단축' }).click(); await p.getByText('서명 설정을 저장했습니다.').waitFor()
   assert.equal(await s.db.prepare('SELECT retention FROM settings').first('retention'), 3)
   await p.getByRole('button', { name: '서명 일시정지' }).click(); await p.getByText('서명을 멈췄습니다.').waitFor()
   await p.setViewportSize({ width: 1280, height: 900 })
   // 투표 종료 후 결과 공개
   await s.db.prepare('UPDATE settings SET voteCloses=?').bind(Date.now() - 1).run(); await p.reload()
-  p.once('dialog', dlg => dlg.accept()); await p.getByRole('button', { name: '결과 공개' }).click(); await p.getByText('결과를 공개했습니다.', { exact: true }).waitFor()
+  await p.getByRole('button', { name: '결과 공개' }).click(); await dialog(p).getByRole('button', { name: '공개', exact: true }).click(); await p.getByText('결과를 공개했습니다.', { exact: true }).waitFor()
   const done = await open(390, '/vote'); await done.getByRole('heading', { name: '투표 결과' }).waitFor(); await audit(done, '390 결과'); await done.screenshot({ path: `${out}vote-result-390.png` }); await done.context().close()
   // 마감 후 명부 내려받기
   await s.db.prepare('UPDATE settings SET closes=?').bind(Date.now() - 60_000).run(); await p.reload()

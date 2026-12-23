@@ -1,7 +1,10 @@
 'use client'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Check, CircleAlert } from 'lucide-react'
 import { percent } from '@/lib/site'
 import { ApiError, api, errorText } from '../api'
+import { useAsk } from './ask'
+import { DateTime } from './datetime'
 
 type Doc = { kind: 'statement' | 'notice' | 'ballot' | 'privacy'; version: number; body: string; note: string; status: string; published: number }
 type Data = {
@@ -25,7 +28,7 @@ function Table({ head, rows, empty }: { head: string[]; rows: (string | number)[
 }
 
 export function Admin() {
-  const [data, setData] = useState<Data | null>(), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [requests, setRequests] = useState<Request[]>()
+  const [data, setData] = useState<Data | null>(), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), [requests, setRequests] = useState<Request[]>(), { ask, view } = useAsk()
   const load = useCallback(() => api<Data>('/api/admin').then(setData, e => { if (e instanceof ApiError && e.status === 401) setData(null); else setMsg(errorText(e)) }), [])
   useEffect(() => { load() }, [load])
   async function run(body: object, ok: string) {
@@ -59,25 +62,25 @@ export function Admin() {
       el.reset(); await load(); setMsg(`${rows.length}명의 명부를 내려받았습니다. 확인이 끝나면 파일을 삭제하세요.`)
     } catch (e) { setMsg(errorText(e)) } finally { setBusy(false) }
   }
-  function saveSettings(f: FormData) {
+  async function saveSettings(f: FormData) {
     const closes = fromInput(f.get('closes')), latest = f.get('latest') ? fromInput(f.get('latest')) : closes, retention = Number(f.get('retention'))
-    let confirm: string | null = ''
+    let confirm = ''
     if (data!.total > 0 && (latest < (s.latest ?? s.closes ?? 0) || retention < s.retention)) {
-      confirm = window.prompt(`서명 명부가 ${time(latest + retention * 86_400_000)}에 영구 삭제됩니다. 줄인 기간은 다시 늘릴 수 없습니다. 계속하려면 '기간 단축'을 입력하세요.`)
-      if (confirm === null) return
+      confirm = '기간 단축'
+      if (!await ask({ title: '기간을 줄일까요?', text: `서명 명부가 ${time(latest + retention * 86_400_000)}에 영구 삭제됩니다. 줄인 기간은 다시 늘릴 수 없습니다.`, ok: '기간 단축', word: confirm })) return
     }
     run({ action: 'settings', opens: fromInput(f.get('opens')), closes, latest, retention, goal: Number(f.get('goal')), confirm }, '서명 설정을 저장했습니다.')
   }
   return <main className="wrap admin">
     <div className="top"><h1>운영 관리</h1><button className="outline" onClick={() => run({ action: 'logout' }, '').then(() => setData(null))}>로그아웃</button></div>
     {status}
-    <section className="tiles">{[['상태', PHASE[data.phase]], ['전체 참여', `${data.total} / ${s.goal}명 (${percent(data.total, s.goal)})`], ['오늘 신규', (t?.signed ?? 0) + '명'], ['오늘 철회', (t?.withdrawn ?? 0) + '건'], ['누적 철회', data.daily.reduce((n, d) => n + d.withdrawn, 0) + '건'], ['미처리 요청', data.openRequests + '건']].map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}</section>
-    <section><h2>공개 준비 상태</h2><ul className="checks">{Object.entries(data.checks).map(([k, ok]) => <li key={k} className={ok ? 'ok' : ''}>{ok ? '완료' : '필요'} · {k}</li>)}</ul></section>
+    <section className="tiles">{[['상태', PHASE[data.phase]], [`전체 참여 (${percent(data.total, s.goal)})`, `${data.total} / ${s.goal}명`], ['오늘 신규', (t?.signed ?? 0) + '명'], ['오늘 철회', (t?.withdrawn ?? 0) + '건'], ['누적 철회', data.daily.reduce((n, d) => n + d.withdrawn, 0) + '건'], ['미처리 요청', data.openRequests + '건']].map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}</section>
+    <section><h2>공개 준비 상태</h2><ul className="checks">{Object.entries(data.checks).map(([k, ok]) => <li key={k} className={ok ? 'ok' : ''}>{ok ? <Check size={18} aria-label="완료" /> : <CircleAlert size={18} aria-label="필요" />}{k}</li>)}</ul></section>
     <section><h2>서명 설정</h2>
-      <form className="row" key={`${s.opens}-${s.closes}-${s.latest}-${s.retention}-${s.goal}`} onSubmit={form(saveSettings)}>
-        <label>시작(한국 시간)<input type="datetime-local" name="opens" required defaultValue={toInput(s.opens)} /></label>
-        <label>종료(한국 시간)<input type="datetime-local" name="closes" required defaultValue={toInput(s.closes)} /></label>
-        <label>연장 시 최종 종료<input type="datetime-local" name="latest" defaultValue={toInput(s.latest ?? s.closes)} /></label>
+      <form className="fields" key={`${s.opens}-${s.closes}-${s.latest}-${s.retention}-${s.goal}`} onSubmit={form(saveSettings)}>
+        <DateTime name="opens" title="시작(한국 시간)" value={toInput(s.opens)} />
+        <DateTime name="closes" title="종료(한국 시간)" value={toInput(s.closes)} />
+        <DateTime name="latest" title="연장 시 최종 종료" value={toInput(s.latest ?? s.closes)} />
         <label>필요 인원(명)<input type="number" name="goal" min={1} required defaultValue={s.goal} /></label>
         <label>종료 후 보관(일)<input type="number" name="retention" min={0} max={30} required defaultValue={s.retention} /></label>
         <button className="primary" disabled={busy || !!s.purged}>저장</button></form>
@@ -85,13 +88,13 @@ export function Admin() {
       <button className="outline" disabled={busy || !!s.purged} onClick={() => run({ action: s.paused ? 'resume' : 'pause' }, s.paused ? '서명을 재개했습니다.' : '서명을 멈췄습니다.')}>{s.paused ? '일시정지 해제' : '서명 일시정지'}</button></section>
     <section><h2>찬반 투표</h2>
       <p>상태: {VOTE[data.vote.phase]} · 투표 인원: {data.vote.turnout}명{data.vote.result && ` · 찬성 ${data.vote.result.yes}표 · 반대 ${data.vote.result.no}표`}</p>
-      <form className="row" key={`${s.voteOpens}-${s.voteCloses}`} onSubmit={form(f => run({ action: 'vote-settings', opens: fromInput(f.get('voteOpens')), closes: fromInput(f.get('voteCloses')) }, '투표 기간을 저장했습니다.'))}>
-        <label>투표 시작(한국 시간)<input type="datetime-local" name="voteOpens" required defaultValue={toInput(s.voteOpens)} /></label>
-        <label>투표 종료(한국 시간)<input type="datetime-local" name="voteCloses" required defaultValue={toInput(s.voteCloses)} /></label>
+      <form className="fields" key={`${s.voteOpens}-${s.voteCloses}`} onSubmit={form(f => run({ action: 'vote-settings', opens: fromInput(f.get('voteOpens')), closes: fromInput(f.get('voteCloses')) }, '투표 기간을 저장했습니다.'))}>
+        <DateTime name="voteOpens" title="투표 시작(한국 시간)" value={toInput(s.voteOpens)} />
+        <DateTime name="voteCloses" title="투표 종료(한국 시간)" value={toInput(s.voteCloses)} />
         <button className="outline" disabled={busy}>투표 기간 저장</button></form>
       <p className="fine">찬성과 반대 수는 투표가 끝난 뒤에 표시합니다. 한 표라도 들어오면 시작 시각과 안건을 바꿀 수 없고, 끝난 투표는 다시 열 수 없습니다.</p>
       {data.vote.phase === 'closed' && (s.voteShown ? <p>{time(s.voteShown)}에 결과를 공개했습니다.</p>
-        : <button className="outline" disabled={busy} onClick={() => { if (window.confirm('투표 결과를 누구나 볼 수 있게 공개할까요?')) run({ action: 'vote-result' }, '결과를 공개했습니다.') }}>결과 공개</button>)}</section>
+        : <button className="outline" disabled={busy} onClick={async () => { if (await ask({ title: '투표 결과를 공개할까요?', text: '누구나 투표 화면에서 찬성과 반대 수를 볼 수 있습니다.', ok: '공개' })) run({ action: 'vote-result' }, '결과를 공개했습니다.') }}>결과 공개</button>)}</section>
     <section><h2>날짜별 참여</h2><Table head={['날짜', '신규', '철회', '누적 인원']} rows={trend} empty="아직 참여 기록이 없습니다." /></section>
     <section><h2>개인정보 파기</h2>
       <p>마지막 자동 정리: {time(s.cleaned)} · 명부 파기: {s.purged ? time(s.purged) + ' 완료' : data.purgeAt ? time(data.purgeAt) + ' 예정' : '서명 기간 설정 필요'}</p>
@@ -106,7 +109,7 @@ export function Admin() {
     <section><h2>인증 메일 발송</h2><Table head={['날짜', '성공', '실패', '최근 오류']} rows={data.mail.map(m => [m.day, m.sent, m.failed, m.error || '없음'])} empty="발송 기록이 없습니다." /></section>
     <section><h2>개인정보 관련 요청</h2>
       {!requests ? <button className="outline" onClick={loadRequests}>요청 {data.openRequests}건 열기</button> : requests.length ? requests.map(r => <div className="request" key={r.id}><p><b>{r.kind}</b> 접수 {time(r.created)} · {r.handled ? '처리 ' + time(r.handled) : '기한 ' + time(r.created + 10 * 86_400_000)}</p><p>{r.message || '내용 없음'}</p>
-        <p className="fine">요청자의 서명: {r.signed ? '있음' : '없음'} {!!r.signed && <button className="outline" disabled={busy} onClick={async () => { if (window.confirm('이 요청자의 서명을 삭제할까요? 되돌릴 수 없습니다.') && await run({ action: 'withdraw-request', id: r.id }, '서명을 삭제했습니다. 처리 결과도 남겨 주세요.')) loadRequests() }}>이 요청자의 서명 삭제</button>}</p>
+        <p className="fine">요청자의 서명: {r.signed ? '있음' : '없음'} {!!r.signed && <button className="outline" disabled={busy} onClick={async () => { if (await ask({ title: '이 요청자의 서명을 삭제할까요?', text: '삭제한 서명은 되돌릴 수 없습니다.', ok: '서명 삭제' }) && await run({ action: 'withdraw-request', id: r.id }, '서명을 삭제했습니다. 처리 결과도 남겨 주세요.')) loadRequests() }}>이 요청자의 서명 삭제</button>}</p>
         {r.handled ? <p className="fine">{r.reply}</p> : <form className="row" onSubmit={form(async f => { if (await run({ action: 'answer', id: r.id, reply: f.get('reply') }, '처리 결과를 저장했습니다.')) loadRequests() })}><label>처리 결과<input name="reply" required maxLength={1000} /></label><button className="outline" disabled={busy}>완료</button></form>}</div>) : <p className="fine">접수된 요청이 없습니다.</p>}
       <form className="row" onSubmit={form(async (f, el) => { if (await run({ action: 'withdraw-email', email: f.get('email') }, '서명을 삭제했습니다.')) el.reset() })}><label>본인 확인을 마친 이메일의 서명 삭제<input type="email" name="email" required autoComplete="off" placeholder="아이디@syuin.ac.kr" /></label><button className="outline" disabled={busy}>서명 삭제</button></form></section>
     {(['statement', 'notice', 'ballot', 'privacy'] as const).map(kind => {
@@ -116,8 +119,9 @@ export function Admin() {
         <details><summary>본문 수정</summary><form key={latest.version + latest.status} onSubmit={form(f => run({ action: 'draft', kind, body: f.get('body'), note: f.get('note') }, '초안을 저장했습니다. 확인한 뒤 게시해 주세요.'))}>
           <label>본문 (‘# ’ 제목, ‘- ’ 목록, ‘&gt; ’ 맺음말)<textarea className="editor" name="body" required defaultValue={latest.body} /></label>
           <label>변경 사유<input name="note" required maxLength={200} /></label><button className="outline" disabled={busy}>초안 저장</button></form></details>
-        <button className="primary" disabled={busy || !!latest.published} onClick={() => { if (window.confirm(`${KIND[kind]} v${latest.version}을 게시할까요? 게시한 버전은 고칠 수 없습니다.`)) run({ action: 'publish', kind }, '게시했습니다.') }}>v{latest.version} 확정 게시</button></section>
+        <button className="primary" disabled={busy || !!latest.published} onClick={async () => { if (await ask({ title: `${KIND[kind]} v${latest.version} 게시`, text: '바로 사이트에 표시되며, 게시한 버전은 고칠 수 없습니다.', ok: '확정 게시' })) run({ action: 'publish', kind }, '게시했습니다.') }}>v{latest.version} 확정 게시</button></section>
     })}
     <section><h2>관리자 활동 기록</h2><Table head={['시각', '작업', '내용', 'IP']} rows={data.audit.map(a => [time(a.at), a.action, a.detail, a.ip])} empty="기록이 없습니다." /></section>
+    {view}
   </main>
 }
