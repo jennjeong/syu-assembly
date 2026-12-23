@@ -1,0 +1,55 @@
+import handler from 'vinext/server/fetch-handler'
+import { cleanup } from '../lib/cleanup'
+
+const LOCAL = new Set(['localhost', '127.0.0.1'])
+
+function csp(nonce: string) {
+  return [
+    `default-src 'none'`, `script-src 'self' 'nonce-${nonce}'`, `style-src 'self' 'nonce-${nonce}'`, `img-src 'self' data:`,
+    `font-src 'self'`, `connect-src 'self'`, `manifest-src 'self'`, `form-action 'self'`, `base-uri 'none'`, `frame-ancestors 'none'`,
+  ].join('; ')
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url)
+    if (url.protocol === 'http:' && !LOCAL.has(url.hostname)) {
+      url.protocol = 'https:'
+      return Response.redirect(url.href, 301)
+    }
+    // 사용하지 않는 이미지 변환 엔드포인트는 열어 두지 않는다.
+    if (/^\/_(next|vinext)\/image/.test(url.pathname)) return new Response(null, { status: 404 })
+
+    // 점검 모드: 백업을 복원하는 동안 철회를 포함한 모든 변경을 막는다(docs/OPERATIONS.md).
+    if (env.MAINTENANCE === 'true' && request.method !== 'GET' && request.method !== 'HEAD')
+      return Response.json({ error: '점검 중입니다. 잠시 후 다시 시도해 주세요.' }, { status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '600' } })
+
+    const nonce = btoa(crypto.randomUUID()), policy = csp(nonce)
+    const headers = new Headers(request.headers)
+    if (!import.meta.env.DEV) headers.set('Content-Security-Policy', policy)
+    let response: Response
+    try {
+      response = await handler.fetch(new Request(request, { headers }), env, ctx)
+    } catch (error) {
+      // 메시지에는 입력값이 섞일 수 있어 오류 종류만 남긴다.
+      console.error('request failed', url.pathname, error instanceof Error ? error.name : 'unknown')
+      response = Response.json({ error: '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.' }, { status: 500 })
+    }
+    response = new Response(response.body, response)
+    const set = (k: string, v: string) => response.headers.set(k, v)
+    if (!import.meta.env.DEV) set('Content-Security-Policy', policy)
+    set('Strict-Transport-Security', 'max-age=31536000')
+    set('X-Content-Type-Options', 'nosniff')
+    set('X-Frame-Options', 'DENY')
+    set('Referrer-Policy', 'no-referrer')
+    set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()')
+    set('Cross-Origin-Opener-Policy', 'same-origin')
+    set('Cross-Origin-Resource-Policy', 'same-origin')
+    set('Cache-Control', 'private, no-store')
+    if (env.COLLECTION_ENABLED !== 'true' || url.pathname.startsWith('/admin')) set('X-Robots-Tag', 'noindex, nofollow')
+    return response
+  },
+  async scheduled(controller, env) {
+    await cleanup(env, controller.scheduledTime)
+  },
+} satisfies ExportedHandler<Cloudflare.Env>

@@ -1,0 +1,116 @@
+# 배포와 도메인 연결
+
+아래는 계정 소유자가 직접 로그인해야 하는 작업입니다. 비밀값은 채팅, 이슈, 커밋에 적지 않습니다.
+
+## 1. Cloudflare 준비
+
+1. Cloudflare 계정을 만들고 2단계 인증을 켭니다.
+2. `npx wrangler login`
+3. (2026-12-23 완료) 데이터베이스를 만듭니다. `apac`은 희망 위치일 뿐 한국 저장을 보장하지 않습니다.
+
+```bash
+npx wrangler d1 create syu-statement-staging --location apac
+```
+
+```bash
+npx wrangler d1 create syu-statement-production --location apac
+```
+
+4. 출력된 ID를 `wrangler.jsonc`의 `REPLACE_WITH_...` 자리에 넣습니다. ID는 비밀값이 아닙니다.
+
+## 2. 도메인
+
+Workers 사용자 지정 도메인은 Cloudflare가 DNS를 관리하는 도메인에만 연결됩니다. 다른 DNS를 유지하는 부분(CNAME) 설정은 Business 요금제부터 지원됩니다. 무료로 운영하려면 `jenxhiy.pro`의 네임서버를 Cloudflare로 옮겨야 하며, **루트 도메인과 이메일 전체에 영향**을 줍니다.
+
+2026-12-23에 외부에서 조회한 값을 바탕으로 Cloudflare에 넣을 레코드입니다. 모두 **DNS only(회색 구름)** 로 둡니다.
+
+| 이름 | 종류 | 값 | 비고 |
+| --- | --- | --- | --- |
+| @ | CNAME | jenxhiy.pro.cdn.hstgr.net | 현재 A·AAAA는 Hostinger CDN이 **조회할 때마다 바꾸는 IP**라 복사하면 안 됨 |
+| www | CNAME | www.jenxhiy.pro.cdn.hstgr.net | |
+| ftp | A | 153.92.11.77 | |
+| @ | MX | 5 mx1.hostinger.com / 10 mx2.hostinger.com | |
+| @ | TXT | v=spf1 include:_spf.mail.hostinger.com ~all | |
+| _dmarc | TXT | v=DMARC1; p=none | |
+| hostingermail-a._domainkey | CNAME | hostingermail-a.dkim.mail.hostinger.com | b, c도 같은 형식으로 추가 |
+| autodiscover | CNAME | autodiscover.mail.hostinger.com | |
+| autoconfig | CNAME | autoconfig.mail.hostinger.com | |
+
+Cloudflare가 자동으로 찾아 넣은 `@`의 A·AAAA는 지웁니다. 와일드카드 레코드와 DNSSEC은 없습니다. 네임서버를 되돌릴 때 쓸 현재 값은 `helios.dns-parking.com`, `aster.dns-parking.com`입니다.
+
+진행 상태(2026-12-23): Cloudflare에 도메인과 위 레코드를 넣었고, 네임서버를 `ganz.ns.cloudflare.com`, `lauryn.ns.cloudflare.com`으로 바꿔 Cloudflare 도메인이 활성화됐습니다. Resend의 `mail.jenxhiy.pro` 인증도 끝났습니다. 이전 네임서버 정보가 남은 곳에서는 바뀌기까지 몇 시간 더 걸릴 수 있습니다.
+
+전환 순서
+
+1. Hostinger DNS 화면의 전체 목록을 위 표와 대조합니다. 외부 조회로는 이름을 모르는 하위 도메인을 찾을 수 없습니다.
+2. Cloudflare에 `jenxhiy.pro`를 추가하고 레코드를 넣습니다. 이 단계까지는 실제 서비스에 영향이 없습니다.
+3. Hostinger에서 네임서버를 Cloudflare가 알려준 두 개로 바꿉니다. Hostinger의 기존 DNS 레코드는 지우지 않습니다.
+4. 활성화되면 루트·www 접속, 인증서, 메일 수·발신을 확인합니다.
+5. 문제가 있으면 네임서버를 원래 값으로 되돌립니다. Hostinger 안내에는 외부 네임서버에서 CDN이 동작하지 않을 수 있다는 내용도 있습니다. 변경과 되돌리기는 모두 전파에 최대 하루 정도 걸릴 수 있습니다.
+
+`syu-statement` 레코드는 직접 만들지 않습니다. 배포할 때 Cloudflare가 레코드와 인증서를 만듭니다. ChatGPT Sites가 요구했던 레코드는 추가하지 않습니다.
+
+## 3. 인증 메일(Resend)
+
+1. Resend에서 `mail.jenxhiy.pro`를 도메인으로 추가합니다. 루트 도메인을 쓰지 않아 기존 메일의 SPF와 충돌하지 않습니다.
+2. Resend가 표시하는 DKIM, SPF, MX 레코드를 그대로 추가하고 인증을 기다립니다.
+3. 열람·클릭 추적은 끕니다. API 키는 ‘Sending access’ 권한과 이 도메인으로 제한합니다.
+4. DMARC는 지금의 `p=none`으로 시작하고, 정상 발송을 확인한 뒤 강화합니다.
+
+무료 요금제는 하루 100통, 월 3,000통입니다. 코드에서 하루 90통(`MAIL_DAILY_LIMIT`)으로 제한하고 그중 20%(18통)는 이미 서명한 사람의 철회·요청 확인용으로 남깁니다. 따라서 **새 인증은 하루 72통, 같은 IP에서는 하루 45통까지**입니다. 학교 와이파이가 IP 하나를 함께 쓰면 이 한도에 먼저 걸릴 수 있습니다. 여러 IP를 쓰는 사람이 새 인증용 한도를 일부러 소진시키는 것까지 막지는 못합니다. 더 많이 몰릴 것으로 보이면 유료 요금제(월 $20)로 바꾸고 이 값을 올립니다.
+
+## 4. 비밀값 등록
+
+```bash
+npm run admin:create
+```
+
+아래 이름마다 한 번씩 실행하고 프롬프트에 값을 붙여 넣습니다: `AUTH_SECRET`, `RESEND_API_KEY`, `MAIL_FROM`, `PRIVACY_EMAIL`, `ALERT_EMAIL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`
+
+```bash
+npx wrangler secret put AUTH_SECRET --env production
+```
+
+staging에는 운영과 다른 `AUTH_SECRET`과 관리자 값을 사용합니다.
+
+## 5. GitHub Actions
+
+Settings → Environments에서 `staging`, `production`을 만들고 각각 등록합니다.
+
+| 종류 | 이름 | 값 |
+| --- | --- | --- |
+| Secret | CLOUDFLARE_API_TOKEN | Workers Scripts·Workers Routes·D1 편집 권한만 있는 토큰 |
+| Secret | CLOUDFLARE_ACCOUNT_ID | Cloudflare 계정 ID |
+| Variable(환경별) | SITE_URL | `https://syu-statement.jenxhiy.pro` 등 |
+| Variable(저장소) | DEPLOY_ENABLED | 준비가 끝나면 `true` |
+
+이후 `main`에 푸시하면 검사 → 마이그레이션 → 배포 → 확인 순서로 실행되고, 접수 중(`COLLECTION_ENABLED`가 `"true"`)인 배포의 확인에 실패하면 이전 버전으로 롤백합니다. 접수가 꺼진 배포는 되돌리지 않습니다. 되돌리면 접수가 다시 켜질 수 있기 때문입니다. 첫 배포는 되돌릴 버전이 없습니다. 수동 롤백은 다음과 같습니다.
+
+```bash
+npx wrangler rollback --env production
+```
+
+## 6. 공개 전 확인
+
+`/admin`의 ‘공개 준비 상태’와 아래 항목을 확인한 뒤, 운영자가 승인하면 `wrangler.jsonc`의 production `COLLECTION_ENABLED`를 `"true"`로 바꿔 커밋합니다.
+
+- [ ] 비대위가 이 사이트를 공식 서명 링크로 쓰기로 확정
+- [ ] 문의처 메일 실제 수신 확인, `PRIVACY_OFFICER` 입력
+- [ ] 회칙상 필요한 수집 항목과 온라인 서명 인정 여부 확인([PRIVACY.md](PRIVACY.md))
+- [ ] 시작·종료·연장 시 최종 종료·필요 인원 입력
+- [ ] 소집 동의 문구, 일정 안내, 처리방침 확인 후 각각 ‘확정 게시’
+- [ ] 투표 자격, 안건 문구, 종료 시각 확인 후 ‘투표 안건’ 확정 게시
+- [ ] Resend 유료 전환과 `MAIL_DAILY_LIMIT` 조정([OPERATIONS.md](OPERATIONS.md)의 메일 한도)
+- [ ] 본인 학교 메일로 인증 → 서명 → 철회 1회 확인(정크 메일함 포함)
+- [ ] iPhone Safari, Mac Safari, Android Chrome 실기기 확인
+- [ ] HTTPS, HTTP→HTTPS 전환, 루트 사이트와 기존 메일 정상 동작 확인
+- [ ] 자동 정리가 10분마다 실행되는지 확인
+
+## 비용
+
+| 항목 | 무료로 시작 | 필요할 때 |
+| --- | --- | --- |
+| Cloudflare Workers + D1 | $0 | Workers Paid 월 $5부터 |
+| Resend | $0(하루 100통) | Pro 월 $20 |
+
+무료 Workers는 요청당 CPU 10ms로 제한됩니다. 로컬에서 첫 화면은 약 16ms(DB와 중계 비용이 포함된 상한값)로 측정되어 한도를 넘을 수 있으므로 **월 $5를 예산에 넣는 것이 안전합니다.** 배포 후 Workers 지표에서 `exceededCpu`가 보이면 유료 전환이 필요합니다.

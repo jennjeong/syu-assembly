@@ -1,0 +1,45 @@
+{
+  "name": "syu-statement",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "vinext dev --port 5173",
+    "build": "vinext build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "node --test --test-concurrency=4 tests/*.test.mjs",
+    "test:ui": "node tests/ui.mjs",
+    "check": "npm run typecheck && npm run lint && npm run build && npm test",
+    "db:generate": "drizzle-kit generate",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "admin:create": "node scripts/admin-create.mjs"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4",
+    "lucide-react": "1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-server-dom-webpack": "19.3.1",
+    "vinext": "1.4.9"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.72.3",
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "@vitejs/plugin-rsc": "0.5.41",
+    "drizzle-kit": "0.31.11",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "miniflare": "5.20261217.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.5",
+    "wrangler": "4.177.0"
+  }
+}

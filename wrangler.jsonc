@@ -1,0 +1,38 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // 최상위 설정은 로컬 개발용이다. 배포에는 staging 또는 production 환경을 사용한다.
+  "name": "syu-statement-dev",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  // 요청 단위 로그(접속 IP·URL 포함)를 남기지 않고 코드가 기록한 오류만 보관한다.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "vars": { "APP_ENV": "development", "COLLECTION_ENABLED": "false", "MAINTENANCE": "false", "ROSTER_EXPORT": "false", "PRIVACY_OFFICER": "", "MAIL_DAILY_LIMIT": "90" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "syu-statement-dev", "database_id": "00000000-0000-4000-8000-000000000000", "migrations_dir": "drizzle" }
+  ],
+  "env": {
+    "staging": {
+      "name": "syu-statement-staging",
+      "workers_dev": true,
+      "vars": { "APP_ENV": "staging", "COLLECTION_ENABLED": "false", "MAINTENANCE": "false", "ROSTER_EXPORT": "false", "PRIVACY_OFFICER": "", "MAIL_DAILY_LIMIT": "20" },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "syu-statement-staging", "database_id": "e5bf9df0-6fc0-4e93-94fa-bffd74b78396", "migrations_dir": "drizzle" }
+      ]
+    },
+    "production": {
+      "name": "syu-statement",
+      "workers_dev": false,
+      "routes": [{ "pattern": "syu-statement.jenxhiy.pro", "custom_domain": true }],
+      // PRIVACY_OFFICER에는 비대위가 지정한 보호책임자를 적는다. ROSTER_EXPORT는 비대위가 승인한 경우에만 켠다.
+      // COLLECTION_ENABLED는 운영자의 최종 공개 승인 후에만 "true"로 바꾼다.
+      "vars": { "APP_ENV": "production", "COLLECTION_ENABLED": "false", "MAINTENANCE": "false", "ROSTER_EXPORT": "false", "PRIVACY_OFFICER": "", "MAIL_DAILY_LIMIT": "90" },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "syu-statement-production", "database_id": "79b5b078-6f34-4f7d-983e-933dfd4f7c32", "migrations_dir": "drizzle" }
+      ]
+    }
+  }
+}
