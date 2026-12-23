@@ -57,7 +57,7 @@ Cloudflare가 자동으로 찾아 넣은 `@`의 A·AAAA는 지웁니다. 와일�
 3. 열람·클릭 추적은 끕니다. API 키는 ‘Sending access’ 권한과 이 도메인으로 제한합니다.
 4. DMARC는 지금의 `p=none`으로 시작하고, 정상 발송을 확인한 뒤 강화합니다.
 
-무료 요금제는 하루 100통, 월 3,000통입니다. 코드에서 하루 90통(`MAIL_DAILY_LIMIT`)으로 제한하고 그중 20%(18통)는 이미 서명한 사람의 철회·요청 확인용으로 남깁니다. 따라서 **새 인증은 하루 72통, 같은 IP에서는 하루 45통까지**입니다. 학교 와이파이가 IP 하나를 함께 쓰면 이 한도에 먼저 걸릴 수 있습니다. 여러 IP를 쓰는 사람이 새 인증용 한도를 일부러 소진시키는 것까지 막지는 못합니다. 더 많이 몰릴 것으로 보이면 유료 요금제(월 $20)로 바꾸고 이 값을 올립니다.
+Pro 요금제(월 $20, 월 50,000통, 하루 제한 없음)를 씁니다. 코드에서 운영 환경을 하루 2,000통(`MAIL_DAILY_LIMIT`)으로 제한하고 그중 20%(400통)는 이미 서명한 사람의 철회·요청 확인용으로 남깁니다. 따라서 **새 인증은 하루 1,600통, 같은 IP에서는 하루 1,000통까지**입니다. 학교 와이파이가 IP 하나를 함께 쓰면 이 한도에 먼저 걸릴 수 있습니다. 여러 IP를 쓰는 사람이 새 인증용 한도를 일부러 소진시키는 것까지 막지는 못합니다. 더 많이 몰릴 것으로 보이면 이 값을 올립니다. 월 한도는 같은 Resend 계정의 다른 서비스와 함께 씁니다.
 
 ## 4. 비밀값 등록
 
@@ -65,7 +65,7 @@ Cloudflare가 자동으로 찾아 넣은 `@`의 A·AAAA는 지웁니다. 와일�
 npm run admin:create
 ```
 
-아래 이름마다 한 번씩 실행하고 프롬프트에 값을 붙여 넣습니다: `AUTH_SECRET`, `RESEND_API_KEY`, `MAIL_FROM`, `PRIVACY_EMAIL`, `ALERT_EMAIL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`
+아래 이름마다 한 번씩 실행하고 프롬프트에 값을 붙여 넣습니다: `AUTH_SECRET`, `RESEND_API_KEY`, `MAIL_FROM`, `PRIVACY_EMAIL`, `PRIVACY_OFFICER`, `ALERT_EMAIL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`
 
 ```bash
 npx wrangler secret put AUTH_SECRET --env production
@@ -100,7 +100,7 @@ npx wrangler rollback --env production
 - [ ] 시작·종료·연장 시 최종 종료·필요 인원 입력
 - [ ] 소집 동의 문구, 일정 안내, 처리방침 확인 후 각각 ‘확정 게시’
 - [ ] 투표 자격, 안건 문구, 종료 시각 확인 후 ‘투표 안건’ 확정 게시
-- [ ] Resend 유료 전환과 `MAIL_DAILY_LIMIT` 조정([OPERATIONS.md](OPERATIONS.md)의 메일 한도)
+- [x] Resend 유료 전환과 `MAIL_DAILY_LIMIT` 조정(2026-12-24, 2,000통)
 - [ ] 본인 학교 메일로 인증 → 서명 → 철회 1회 확인(정크 메일함 포함)
 - [ ] iPhone Safari, Mac Safari, Android Chrome 실기기 확인
 - [ ] HTTPS, HTTP→HTTPS 전환, 루트 사이트와 기존 메일 정상 동작 확인
@@ -111,6 +111,6 @@ npx wrangler rollback --env production
 | 항목 | 무료로 시작 | 필요할 때 |
 | --- | --- | --- |
 | Cloudflare Workers + D1 | $0 | Workers Paid 월 $5부터 |
-| Resend | $0(하루 100통) | Pro 월 $20 |
+| Resend | Pro 월 $20(사용 중) | 월 50,000통 초과 시 추가 요금 |
 
 무료 Workers는 요청당 CPU 10ms로 제한됩니다. 로컬에서 첫 화면은 약 16ms(DB와 중계 비용이 포함된 상한값)로 측정되어 한도를 넘을 수 있으므로 **월 $5를 예산에 넣는 것이 안전합니다.** 배포 후 Workers 지표에서 `exceededCpu`가 보이면 유료 전환이 필요합니다.

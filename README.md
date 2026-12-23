@@ -3,7 +3,7 @@
 삼육대학교 제66대 총학생회 비상대책위원회 ‘청명’의 학생총회 소집 동의 서명과 안건 찬반 투표를 받는 사이트입니다. 소집 서명은 찬반을 묻지 않으며 투표와 따로 저장합니다. 학생 자치 활동이며 학교의 공식 행사가 아닙니다.
 
 - 주소(예정): https://syu-statement.jenxhiy.pro
-- 개인정보 보호책임자: `wrangler.jsonc`의 `PRIVACY_OFFICER`(비대위 지정 후 입력)
+- 개인정보 보호책임자: Worker secret `PRIVACY_OFFICER`에 등록하며 사이트의 처리방침에 표시
 - 상태: **접수 전.** `COLLECTION_ENABLED`가 `"false"`인 동안 이메일과 서명을 받지 않습니다.
 
 ## 구조

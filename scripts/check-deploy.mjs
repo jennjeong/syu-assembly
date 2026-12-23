@@ -8,8 +8,7 @@ const config = readConfig({ config: 'wrangler.jsonc', env }), problems = []
 if (!/^[0-9a-f-]{36}$/.test(config.d1_databases[0].database_id ?? '')) problems.push(`wrangler.jsonc의 ${env} database_id를 실제 D1 ID로 바꿔 주세요.`)
 if (process.env.CI && !process.env.SITE_URL) problems.push(`GitHub ${env} 환경의 변수 SITE_URL이 없습니다.`)
 if (config.vars.COLLECTION_ENABLED === 'true') {
-  if (!config.vars.PRIVACY_OFFICER) problems.push('wrangler.jsonc의 PRIVACY_OFFICER(개인정보 보호책임자)가 비어 있습니다.')
-  const required = ['AUTH_SECRET', 'RESEND_API_KEY', 'MAIL_FROM', 'PRIVACY_EMAIL', 'ALERT_EMAIL', 'ADMIN_USERNAME', 'ADMIN_PASSWORD_HASH', 'ADMIN_TOTP_SECRET']
+  const required = ['AUTH_SECRET', 'RESEND_API_KEY', 'MAIL_FROM', 'PRIVACY_EMAIL', 'PRIVACY_OFFICER', 'ALERT_EMAIL', 'ADMIN_USERNAME', 'ADMIN_PASSWORD_HASH', 'ADMIN_TOTP_SECRET']
   const names = JSON.parse(execFileSync('npx', ['wrangler', 'secret', 'list', '--env', env, '--format', 'json'], { encoding: 'utf8' })).map(s => s.name)
   for (const name of required) if (!names.includes(name)) problems.push(`Worker secret ${name}이(가) 없습니다.`)
 }
