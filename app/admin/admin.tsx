@@ -101,7 +101,7 @@ export function Admin() {
       <Table head={['작업', '시각', '결과', '삭제 건수', '내용']} rows={data.jobs.map(j => [j.kind, time(j.at), j.ok ? '성공' : '실패', j.removed, j.detail])} empty="실행 기록이 없습니다." />
       {data.phase === 'closed' && <form className="row" onSubmit={form(f => run({ action: 'purge', confirm: f.get('confirm') }, '명부를 파기했습니다.'))}><label>지금 파기하려면 ‘명부 파기’ 입력<input name="confirm" required autoComplete="off" /></label><button className="outline" disabled={busy}>명부 파기</button></form>}</section>
     <section><h2>서명 명부</h2>
-      {!data.rosterExport ? <p className="fine">명부 내려받기가 꺼져 있습니다. 비대위가 승인하면 배포 설정(ROSTER_EXPORT)에서 켭니다.</p>
+      {!data.rosterExport ? <p className="fine">명부 내려받기가 꺼져 있습니다. 필요하면 배포 설정(ROSTER_EXPORT)에서 켭니다.</p>
         : data.phase !== 'closed' ? <p className="fine">서명 기간이 끝나면 재학생 확인용 명부를 내려받을 수 있습니다.</p>
           : <><p className="fine">이름과 학번이 들어 있습니다. 재학생 확인에만 쓰고, 확인이 끝나면 파일을 바로 삭제하세요. 내려받은 기록이 남습니다.</p>
             <form className="row" onSubmit={form(downloadRoster)}><label>사유<input name="reason" required maxLength={100} placeholder="재학생 여부와 인원 확인" /></label>

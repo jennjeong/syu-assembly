@@ -42,7 +42,7 @@ export function Vote({ initial, ballot, privacy }: { initial: VoteStatus; ballot
       {phase === 'before' && <p><strong>{time(status.opens)}부터 투표할 수 있습니다.</strong> 시작 시각이 되면 이 화면이 자동으로 바뀝니다.</p>}
       {phase === 'closed' && (result
         ? <><h2>투표 결과</h2><dl className="result"><dt>찬성</dt><dd>{result.yes.toLocaleString('ko-KR')}표</dd><dt>반대</dt><dd>{result.no.toLocaleString('ko-KR')}표</dd><dt>전체</dt><dd>{status.turnout.toLocaleString('ko-KR')}표</dd></dl></>
-        : <p>투표가 끝났습니다. 모두 {status.turnout.toLocaleString('ko-KR')}명이 참여했습니다. 결과는 비대위가 확인한 뒤 이곳에 공개합니다.</p>)}
+        : <p>투표가 끝났습니다. 모두 {status.turnout.toLocaleString('ko-KR')}명이 참여했습니다. 결과는 운영자가 확인한 뒤 이곳에 공개합니다.</p>)}
       {phase === 'open' && <>
         {status.voted ? <><p className="done"><Check />투표를 마쳤습니다.</p><p>선택한 내용은 계정과 연결해 저장하지 않아 다시 보거나 바꿀 수 없습니다. 공용 기기라면 로그아웃해 주세요.</p></>
           : !status.login ? <School sent={sent} setSent={setSent} done={async () => { await refresh(); setSent(null) }} />

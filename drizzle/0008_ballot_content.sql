@@ -1,4 +1,4 @@
--- 찬반 투표. 시작은 2026-12-28 17:00, 종료는 같은 날 23:59(한국 시간). 종료 시각은 비대위 확인 전 기본값이며 /admin에서 바꾼다.
+-- 찬반 투표. 시작은 2026-12-28 17:00, 종료는 같은 날 23:59(한국 시간). 종료 시각은 기본값이며 /admin에서 바꾼다.
 UPDATE settings SET voteOpens=1798444800000,voteCloses=1798469940000 WHERE id=1;
 --> statement-breakpoint
 INSERT INTO ballot_counts(choice,votes) VALUES('yes',0),('no',0);
