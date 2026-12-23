@@ -60,7 +60,7 @@ test('일반 응답에 개인정보가 노출되지 않음', async () => {
   for (const path of ['/', '/api/sign', '/privacy', '/api/me', '/api/admin', '/admin']) {
     const r = await s.call(path)
     assert.doesNotMatch(r.text, /비공개이름|2099777777|secret@/, path)
-    assert.equal(r.headers.get('cache-control'), 'private, no-store', path)
+    assert.equal(r.headers.get('cache-control'), 'private, no-store, no-transform', path)
   }
   assert.deepEqual(Object.keys((await s.call('/api/sign')).json).sort(), ['canLogin', 'closes', 'contact', 'goal', 'latest', 'login', 'opens', 'phase', 'purgeAt', 'signed', 'total', 'vote'])
   const other = await s.login('other@syuin.ac.kr')

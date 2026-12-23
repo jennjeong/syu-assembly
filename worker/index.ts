@@ -45,7 +45,8 @@ export default {
     set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()')
     set('Cross-Origin-Opener-Policy', 'same-origin')
     set('Cross-Origin-Resource-Policy', 'same-origin')
-    set('Cache-Control', 'private, no-store')
+    // no-transform: Cloudflare가 방문 분석 스크립트를 페이지에 끼워 넣지 못하게 한다(처리방침 8항).
+    set('Cache-Control', 'private, no-store, no-transform')
     if (env.COLLECTION_ENABLED !== 'true' || url.pathname.startsWith('/admin')) set('X-Robots-Tag', 'noindex, nofollow')
     return response
   },

@@ -60,7 +60,10 @@ jobs:
         id: smoke
         run: |
           curl -fsS --retry 10 --retry-all-errors --retry-delay 6 "$SITE_URL/api/sign" | grep -q '"phase"'
-          curl -fsS "$SITE_URL/" | grep -q '안건과 소집 동의'
+          curl -fsS "$SITE_URL/" -o page.html
+          grep -q '안건과 소집 동의' page.html
+          # Cloudflare 방문 분석 스크립트가 끼어들면 처리방침과 어긋난다.
+          if grep -q cloudflareinsights page.html; then exit 1; fi
       - name: 실패하면 이전 버전으로 롤백
         # 접수가 꺼진 배포를 되돌리면 접수가 다시 켜질 수 있으므로, 접수 중인 설정을 배포했을 때만 롤백한다.
         if: failure() && steps.smoke.outcome == 'failure' && env.EMERGENCY != 'true' && steps.config.outputs.collecting == 'true'
