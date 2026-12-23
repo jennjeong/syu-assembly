@@ -38,7 +38,7 @@ Workers 사용자 지정 도메인은 Cloudflare가 DNS를 관리하는 도메�
 
 Cloudflare가 자동으로 찾아 넣은 `@`의 A·AAAA는 지웁니다. 와일드카드 레코드와 DNSSEC은 없습니다. 네임서버를 되돌릴 때 쓸 현재 값은 `helios.dns-parking.com`, `aster.dns-parking.com`입니다.
 
-진행 상태(2026-12-23): Cloudflare에 도메인과 위 레코드를 넣었고, 네임서버를 `ganz.ns.cloudflare.com`, `lauryn.ns.cloudflare.com`으로 바꿔 Cloudflare 도메인이 활성화됐습니다. Resend의 `mail.jenxhiy.pro` 인증도 끝났습니다. 이전 네임서버 정보가 남은 곳에서는 바뀌기까지 몇 시간 더 걸릴 수 있습니다.
+진행 상태(2026-12-23): Cloudflare에 도메인과 위 레코드를 넣었고, 네임서버를 `ganz.ns.cloudflare.com`, `lauryn.ns.cloudflare.com`으로 바꿔 Cloudflare 도메인이 활성화됐습니다. Resend의 `mail.jenxhiy.pro` 인증도 끝났습니다. 2026-12-24에 메일 레코드가 이전 전과 같고 루트·www가 정상인 것을 확인했습니다.
 
 전환 순서
 
@@ -84,7 +84,11 @@ Settings → Environments에서 `staging`, `production`을 만들고 각각 등�
 | Variable(환경별) | SITE_URL | `https://syu-statement.jenxhiy.pro` 등 |
 | Variable(저장소) | DEPLOY_ENABLED | 준비가 끝나면 `true` |
 
-이후 `main`에 푸시하면 검사 → 마이그레이션 → 배포 → 확인 순서로 실행되고, 접수 중(`COLLECTION_ENABLED`가 `"true"`)인 배포의 확인에 실패하면 이전 버전으로 롤백합니다. 접수가 꺼진 배포는 되돌리지 않습니다. 되돌리면 접수가 다시 켜질 수 있기 때문입니다. 첫 배포는 되돌릴 버전이 없습니다. 수동 롤백은 다음과 같습니다.
+2026-12-24 현재 자동 배포는 켜지 않았고(`DEPLOY_ENABLED` 없음), 작업 환경에서 정적 파일을 Worker 안에 묶어 직접 배포했습니다. 그래서 `main`에 푸시해도 사이트는 바뀌지 않고, 이미지와 스크립트 요청도 Worker 요청 수에 포함됩니다. 위 값을 등록해 자동 배포로 바꾸면 정적 파일은 Cloudflare가 따로 제공합니다.
+
+자동 배포를 켜면 `main`에 푸시할 수 있는 모든 사람이 운영 사이트를 바꿀 수 있습니다. 함께 작업하는 사람이 있으면 `production` 환경의 Required reviewers에 책임자를 지정합니다.
+
+자동 배포를 켠 뒤에는 `main`에 푸시하면 검사 → 마이그레이션 → 배포 → 확인 순서로 실행되고, 접수 중(`COLLECTION_ENABLED`가 `"true"`)인 배포의 확인에 실패하면 이전 버전으로 롤백합니다. 접수가 꺼진 배포는 되돌리지 않습니다. 되돌리면 접수가 다시 켜질 수 있기 때문입니다. 첫 배포는 되돌릴 버전이 없습니다. 수동 롤백은 다음과 같습니다.
 
 ```bash
 npx wrangler rollback --env production
@@ -97,14 +101,14 @@ npx wrangler rollback --env production
 - [ ] 비대위가 이 사이트를 공식 서명 링크로 쓰기로 확정
 - [ ] 문의처 메일 실제 수신 확인, `PRIVACY_OFFICER` 입력
 - [ ] 회칙상 필요한 수집 항목과 온라인 서명 인정 여부 확인([PRIVACY.md](PRIVACY.md))
-- [ ] 시작·종료·연장 시 최종 종료·필요 인원 입력
+- [x] 시작·종료·연장 시 최종 종료·필요 인원 입력(2026-12-24, 비대위 확정 전)
 - [ ] 소집 동의 문구, 일정 안내, 처리방침 확인 후 각각 ‘확정 게시’
 - [ ] 투표 자격, 안건 문구, 종료 시각 확인 후 ‘투표 안건’ 확정 게시
 - [x] Resend 유료 전환과 `MAIL_DAILY_LIMIT` 조정(2026-12-24, 2,000통)
 - [ ] 본인 학교 메일로 인증 → 서명 → 철회 1회 확인(정크 메일함 포함)
 - [ ] iPhone Safari, Mac Safari, Android Chrome 실기기 확인
-- [ ] HTTPS, HTTP→HTTPS 전환, 루트 사이트와 기존 메일 정상 동작 확인
-- [ ] 자동 정리가 10분마다 실행되는지 확인
+- [x] HTTPS, HTTP→HTTPS 전환, 루트 사이트 정상 동작과 메일 레코드 확인(2026-12-24)
+- [x] 자동 정리 실행 확인(2026-12-24)
 
 ## 비용
 
@@ -113,4 +117,4 @@ npx wrangler rollback --env production
 | Cloudflare Workers + D1 | $0 | Workers Paid 월 $5부터 |
 | Resend | Pro 월 $20(사용 중) | 월 50,000통 초과 시 추가 요금 |
 
-무료 Workers는 요청당 CPU 10ms로 제한됩니다. 로컬에서 첫 화면은 약 16ms(DB와 중계 비용이 포함된 상한값)로 측정되어 한도를 넘을 수 있으므로 **월 $5를 예산에 넣는 것이 안전합니다.** 배포 후 Workers 지표에서 `exceededCpu`가 보이면 유료 전환이 필요합니다.
+무료 Workers는 요청당 CPU 10ms로 제한됩니다. 2026-12-24 운영·시험 배포 요청 1,269건에서 오류는 없었지만 CPU 시간은 중앙값 5ms, 상위 1%는 160ms였습니다. 로컬에서 첫 화면은 약 16ms(DB와 중계 비용이 포함된 상한값)로 측정되어 한도를 넘을 수 있으므로 **월 $5를 예산에 넣는 것이 안전합니다.** 배포 후 Workers 지표에서 `exceededCpu`가 보이면 유료 전환이 필요합니다.
