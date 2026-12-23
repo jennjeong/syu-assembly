@@ -20,7 +20,7 @@ const faq = [
   ['개인정보는 어떻게 처리하나요?', '서명 기간이 끝나면 정해진 날짜에 자동으로 삭제합니다. 자세한 내용은 하단 개인정보 처리방침에서 확인해 주세요.'],
 ]
 
-export function Home({ initial, statement, notice, privacy, officer }: { initial: Status; statement: Doc; notice: Doc; privacy: Doc; officer: string }) {
+export function Home({ initial, statement, notice, privacy }: { initial: Status; statement: Doc; notice: Doc; privacy: Doc }) {
   const [status, setStatus] = useState(initial), [stale, setStale] = useState(false), [modal, setModal] = useState<Modal>('')
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [menu, setMenu] = useState(false)
   // until: 서명 화면을 열 때 보여 준 삭제 예정 시각. 그 뒤 기간이 길어지면 서버가 서명을 거부한다.
@@ -113,7 +113,7 @@ export function Home({ initial, statement, notice, privacy, officer }: { initial
         </div></aside>
       </div>
     </main>
-    <footer><div className="wrap"><span>{OPERATOR}{officer && ` · 개인정보 보호책임자 ${officer}`}</span>
+    <footer><div className="wrap"><span>{OPERATOR}</span>
       <button onClick={() => open('개인정보 처리방침')}>개인정보 처리방침</button>
       {status.login && <button onClick={() => open('내 서명 관리')}>내 정보와 요청</button>}
       {status.login && <button onClick={() => open('로그아웃')}>로그아웃</button>}</div></footer>

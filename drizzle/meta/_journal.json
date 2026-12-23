@@ -64,6 +64,13 @@
       "when": 1798038689787,
       "tag": "0008_ballot_content",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798038690787,
+      "tag": "0009_privacy_contact",
+      "breakpoints": true
     }
   ]
 }
