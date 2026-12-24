@@ -27,11 +27,11 @@ export function School({ sent, setSent, done }: { sent: Sent; setSent: (s: Sent)
     } catch (e) { setMsg(errorText(e)) } finally { setBusy(false) }
   }
   return <form onSubmit={e => { e.preventDefault(); submit(sent ? String(new FormData(e.currentTarget).get('code')) : undefined) }}>
-    <p>삼육대학교 웹메일로 받은 인증번호로 로그인합니다. 학교 비밀번호는 입력하지 마세요.</p>
+    <p>{sent ? '메일로 받은 숫자 6자리를 입력해 주세요. 정크 메일함에 있을 수 있습니다.' : '학교 메일로 인증번호를 보냅니다. 학교 비밀번호는 입력하지 마세요.'}</p>
     <label>학교 이메일<input type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="아이디@syuin.ac.kr" required value={email} readOnly={!!sent} disabled={busy} onChange={e => setEmail(e.target.value)} /></label>
     {sent ? <>
       <label>인증번호 · 5분 이내 입력<input key="otp" className="otp" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus placeholder="숫자 6자리" /></label>
-      <button className="primary" disabled={busy}>{busy ? '확인 중…' : '인증하고 로그인'}</button>
+      <button className="go" disabled={busy}>{busy ? '확인 중…' : '인증하고 로그인'}</button>
       <div className="actions">
         <button type="button" disabled={busy || cool > 0} onClick={() => submit()}>재발송{cool > 0 && ` ${cool}초`}</button>
         <button type="button" disabled={busy} onClick={() => { setSent(null); setMsg('') }}>주소 변경</button>
@@ -46,7 +46,7 @@ export function School({ sent, setSent, done }: { sent: Sent; setSent: (s: Sent)
       <p className="fine">동의하지 않을 수 있으며, 이 경우 로그인할 수 없어 투표에 참여할 수 없습니다. 자세한 내용은 <a href="/privacy" target="_blank">개인정보 처리방침</a>에 있습니다.</p>
       <label className="box"><input type="checkbox" checked={consent} required onChange={e => setConsent(e.target.checked)} />[필수] 이메일 인증을 위한 개인정보 수집·이용에 동의합니다.</label>
       <label className="box"><input type="checkbox" checked={transfer} required onChange={e => setTransfer(e.target.checked)} />[필수] 인증 메일 발송과 접속 처리를 위한 개인정보 국외 이전에 동의합니다.</label>
-      <button className="primary" disabled={busy || !consent || !transfer}>{busy ? '보내는 중…' : '인증번호 받기'}</button>
+      <button className="go" disabled={busy || !consent || !transfer}>{busy ? '보내는 중…' : '인증번호 받기'}</button>
       <div className="actions"><button type="button" disabled={busy} onClick={() => { if (valid()) { setSent({ email, again: 0 }); setMsg('') } }}>이미 받은 인증번호 입력하기</button></div>
     </>}
     <div role="status">{msg}</div>

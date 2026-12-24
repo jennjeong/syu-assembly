@@ -9,7 +9,7 @@ mkdirSync(out, { recursive: true })
 const s = await start({ port: 8899 }), browser = await chromium.launch(), base = 'http://localhost:8899', problems = []
 
 async function open(width, path = '/', height = width < 700 ? 780 : 900) {
-  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: width < 1024, isMobile: width < 700, locale: 'ko-KR', permissions: ['clipboard-read', 'clipboard-write'] })
+  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: width < 1024, isMobile: width < 700, locale: 'ko-KR', reducedMotion: [390, 1440].includes(width) ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] })
   const page = await ctx.newPage()
   page.on('console', m => { if (m.type() === 'error' && !/status of 4\d\d/.test(m.text())) problems.push(`${width} ${path} console: ${m.text().slice(0, 250)}`) })
   page.on('pageerror', e => problems.push(`${width} ${path} error: ${e.message}`))
@@ -17,11 +17,12 @@ async function open(width, path = '/', height = width < 700 ? 780 : 900) {
   return page
 }
 async function audit(page, where) {
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {})))) // 메뉴가 미끄러져 들어온 뒤에 잰다.
   problems.push(...(await page.evaluate(where => {
     const bad = [], root = document.querySelector('dialog[open]') ?? document.body, vw = document.documentElement.clientWidth
     if (document.documentElement.scrollWidth > vw) bad.push('가로 넘침 ' + document.documentElement.scrollWidth)
     if (root !== document.body && root.scrollWidth > root.clientWidth) bad.push('모달 가로 넘침')
-    for (const e of root.querySelectorAll('button,.outline,select,input:not([type=checkbox],[type=radio]),textarea')) {
+    for (const e of root.querySelectorAll('button,.go,.share,.brand,summary,nav a,select,input:not([type=checkbox],[type=radio]),textarea')) {
       const r = e.getBoundingClientRect()
       if (!r.width) continue
       if (r.height < 44) bad.push(`터치 높이 ${Math.round(r.height)} ${e.textContent.slice(0, 15) || e.name}`)
@@ -39,12 +40,13 @@ async function flow(width) {
   await page.locator('.meter strong').waitFor(); await audit(page, `${width} 첫 화면`)
   if ([320, 390, 768, 1440].includes(width)) await page.screenshot({ path: `${out}home-${width}.png` })
   if ([390, 1440].includes(width)) await page.screenshot({ path: `${out}home-full-${width}.png`, fullPage: true })
-  if (width <= 900) { await page.getByLabel('메뉴', { exact: true }).click(); await audit(page, `${width} 메뉴`); await page.getByRole('link', { name: '참여 안내' }).click() }
+  await page.getByRole('button', { name: '메뉴', exact: true }).click(); await audit(page, `${width} 메뉴`); await d.getByRole('link', { name: '참여 순서' }).click()
+  await page.getByText('현장 코드 입력').click(); await page.getByText('1분마다 새 코드로 바뀜').waitFor(); assert.equal(await page.locator('#guide details[open]').count(), 1, '참여 순서는 하나만 펼쳐짐')
   await page.getByRole('button', { name: '개인정보 처리방침' }).click()
   await audit(page, `${width} 처리방침`)
   assert.ok(await d.evaluate(e => { e.scrollTo(0, 1e6); return e.scrollTop > 0 }), '모달 내부 스크롤')
   await page.getByLabel('닫기').click()
-  await page.getByRole('button', { name: '공유하기' }).click(); await audit(page, `${width} 공유`)
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await page.getByRole('button', { name: '공유하기' }).click(); await audit(page, `${width} 공유`)
   await d.getByRole('button', { name: '링크 복사' }).click(); await d.getByText(/복사했습니다/).waitFor(); await page.keyboard.press('Escape')
   await page.goto(base + '/privacy', { waitUntil: 'networkidle' }); await audit(page, `${width} /privacy`)
   await page.context().close()
@@ -83,7 +85,7 @@ try {
   // 새로고침하지 않아도 다른 사람의 표가 바로 숫자에 반영된다.
   const during = await open(390), voter = await s.login('live@syuin.ac.kr', { ip: '192.0.2.50' })
   await during.getByRole('link', { name: '투표하기' }).first().waitFor(); await during.waitForTimeout(500)
-  await s.cast(voter, 'yes'); await during.locator('.card .tally').getByText('1표').waitFor({ timeout: 1000 })
+  await s.cast(voter, 'yes'); await during.locator('.count .tally').getByText('1표').waitFor({ timeout: 1000 })
   await audit(during, '390 투표 중 첫 화면'); await during.context().close()
   for (let i = 0; i < WIDTHS.length; i += 4) for (const r of await Promise.allSettled(WIDTHS.slice(i, i + 4).map(votePage))) if (r.status === 'rejected') problems.push('투표 ' + String(r.reason?.message).slice(0, 600))
   await s.db.prepare('UPDATE settings SET voteOpens=voteOpens-voteOpens%60000').run()

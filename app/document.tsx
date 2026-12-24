@@ -20,3 +20,8 @@ export function Document({ body, level = 3 }: { body: string; level?: 2 | 3 }) {
 export function effective(published: number) {
   return published ? '시행일 ' + new Date(published).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'long' }) : '접수 전 검토본(시행 전)'
 }
+/** 안건 문서를 제목, 찬성과 반대의 뜻, 나머지 설명으로 나눈다. 이 모양이 아니면 null을 돌려주고 화면은 문서를 그대로 보여 준다. */
+export function agenda(body: string) {
+  const blocks = body.split(/\n{2,}/), sides = blocks[1]?.match(/^- 찬성: (.+)\n- 반대: (.+)$/)
+  return blocks[0].startsWith('# ') && sides ? { title: blocks[0].slice(2), yes: sides[1], no: sides[2], rest: blocks.slice(2).join('\n\n') } : null
+}

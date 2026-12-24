@@ -3,7 +3,7 @@ const n = (v: number) => v.toLocaleString('ko-KR')
 export function Tally({ yes, no }: { yes: number; no: number }) {
   const total = yes + no, rate = (v: number) => total ? `${Math.round(v * 1000 / total) / 10}%` : '0%'
   return <div className="tally" aria-live="polite">
-    <dl><div><dt>찬성</dt><dd>{n(yes)}표 <small>{rate(yes)}</small></dd></div><div><dt>반대</dt><dd>{n(no)}표 <small>{rate(no)}</small></dd></div></dl>
-    <svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="4" />{total > 0 && <rect className="yes" width={yes * 100 / total} height="4" />}</svg>
+    <dl><div><dt>찬성</dt><dd><b>{n(yes)}표</b><small>{rate(yes)}</small></dd></div><div><dt>반대</dt><dd><b>{n(no)}표</b><small>{rate(no)}</small></dd></div></dl>
+    <svg viewBox="0 0 100 2" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="2" />{total > 0 && <rect className="yes" width={yes * 100 / total} height="2" />}</svg>
   </div>
 }
