@@ -65,6 +65,8 @@ async function votePage(width) {
   await otp.fill('00000a'); await otp.fill(s.codeOf(email)); await page.getByRole('button', { name: '인증하고 로그인' }).click()
   await page.getByLabel('찬성', { exact: true }).waitFor(); await audit(page, `${width} 투표`)
   assert.equal(await page.getByRole('radio', { checked: true }).count(), 0, '미리 선택된 항목이 없어야 함')
+  await page.locator('.ballot label').first().hover()
+  assert.equal(new Set(await page.locator('.ballot label').evaluateAll(l => l.map(e => getComputedStyle(e).backgroundColor))).size, 1, '고르기 전에는 두 칸이 똑같이 보여야 함')
   await page.getByLabel(width % 4 ? '반대' : '찬성', { exact: true }).check()
   for (const box of await page.getByRole('checkbox').all()) await box.check()
   if ([390, 1280].includes(width)) await page.screenshot({ path: `${out}vote-${width}.png`, fullPage: true })

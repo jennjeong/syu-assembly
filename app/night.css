@@ -253,7 +253,7 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   .ballot{margin-top:20px;border:1px solid}
   .ballot label{position:relative;display:grid;grid-template-columns:1fr clamp(84px,24%,120px);margin:0;min-height:112px;cursor:pointer}
   .ballot label+label{border-top:1px solid}
-  .ballot label:hover{background:#e4dccb}
+  /* 고르기 전에 한쪽만 달라 보이지 않도록 마우스를 올려도 색을 바꾸지 않는다. */
   .ballot label:has(:focus-visible){outline:2px dashed var(--graphite);outline-offset:4px}
   .ballot input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
   .ballot span{align-self:center;padding:16px 14px 16px 20px}
