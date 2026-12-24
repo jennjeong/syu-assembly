@@ -21,6 +21,9 @@ export function totp(offset = 0) {
   return ((mac.readUInt32BE(mac[19] & 15) & 0x7fffffff) % 1_000_000).toString().padStart(6, '0')
 }
 
+/** 인증 앱 번호는 30초마다 바뀐다. 시험 도중에 바뀌지 않도록 남은 시간이 짧으면 다음 번호까지 기다린다. */
+export const steady = async (ms = 2000) => { const left = 30_000 - Date.now() % 30_000; if (left < ms) await new Promise(r => setTimeout(r, left + 50)) }
+
 export async function start({ vars = {}, open = true, port } = {}) {
   const mails = []
   const config = JSON.parse(readFileSync(root + 'dist/server/wrangler.json', 'utf8'))
@@ -65,7 +68,7 @@ export async function start({ vars = {}, open = true, port } = {}) {
   const enter = async opts => { const ticket = random(TICKET), r = await claim(await entry(), ticket, opts); if (r.status !== 200) throw Error('claim failed: ' + r.text); return ticket }
   const venue = (offset = 0) => (parseInt(createHmac('sha256', SECRETS.AUTH_SECRET).update('venue:' + (Math.floor(Date.now() / 60_000) + offset)).digest('hex').slice(0, 12), 16) % 100_000).toString().padStart(5, '0')
   const cast = (ticket, choice, extra, opts) => call('/api/vote', { ...opts, body: { ticket, poll: 'ballot', venue: venue(), near: true, choice, student: true, agree: true, sensitive: true, transfer: true, doc: extra?.poll === 'first' ? 1 : 3, privacy: 6, ...extra } })
-  const admin = async (offset = 0) => (await call('/api/admin', { body: { action: 'login', code: totp(offset) } })).cookie
+  const admin = async (offset = 0) => (await steady(), await call('/api/admin', { body: { action: 'login', code: totp(offset) } })).cookie
   const cron = async time => { const w = await mf.getWorker(); await w.scheduled({ scheduledTime: new Date(time ?? Date.now()), cron: '*/10 * * * *' }) }
   const count = table => db.prepare(`SELECT COUNT(*) n FROM ${table}`).first('n')
   return { mf, db, mails, call, poll, entry, claim, enter, venue, cast, admin, cron, count, stop: () => mf.dispose() }

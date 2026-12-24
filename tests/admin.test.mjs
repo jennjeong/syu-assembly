@@ -1,6 +1,6 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DAY, start, totp } from './harness.mjs'
+import { DAY, start, steady, totp } from './harness.mjs'
 
 let s, cookie
 const post = (body, c = cookie) => s.call('/api/admin', { cookie: c, body })
@@ -8,6 +8,7 @@ before(async () => { s = await start() })
 after(() => s.stop())
 
 test('관리자 인증: 인증 앱 번호, 재사용, 권한 분리', async () => {
+  await steady(4000)
   const login = (code, ip = '192.0.2.10') => s.call('/api/admin', { ip, body: { action: 'login', code } })
   for (const bad of ['', undefined, '12345', totp(-20)]) assert.equal((await login(bad)).status, 401)
   const code = totp(), ok = await login(code)
@@ -27,6 +28,7 @@ test('관리자 인증: 인증 앱 번호, 재사용, 권한 분리', async () =
 })
 test('번호 대입은 IP와 전체 횟수로 막고, 로그인한 적이 있는 기기는 막히지 않음', async () => {
   const t = await start()
+  await steady(8000)
   try {
     const login = (code, ip, c) => t.call('/api/admin', { ip, cookie: c, body: { action: 'login', code } })
     const device = (await login(totp(-1), '192.0.2.1')).headers.getSetCookie()[1].split(';')[0]
