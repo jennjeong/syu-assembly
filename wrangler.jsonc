@@ -13,7 +13,7 @@
   // 실시간 합계 전송(lib/live.ts)
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Live"] }],
   "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "Live" }] },
-  "vars": { "APP_ENV": "development", "COLLECTION_ENABLED": "false", "MAINTENANCE": "false", "MAIL_DAILY_LIMIT": "90" },
+  "vars": { "APP_ENV": "development", "COLLECTION_ENABLED": "false", "MAINTENANCE": "false" },
   "d1_databases": [
     { "binding": "DB", "database_name": "syu-statement-dev", "database_id": "00000000-0000-4000-8000-000000000000", "migrations_dir": "drizzle" }
   ],
@@ -22,7 +22,7 @@
       "name": "syu-statement-staging",
       "workers_dev": true,
       "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "Live" }] },
-      "vars": { "APP_ENV": "staging", "COLLECTION_ENABLED": "false", "MAINTENANCE": "false", "MAIL_DAILY_LIMIT": "20" },
+      "vars": { "APP_ENV": "staging", "COLLECTION_ENABLED": "false", "MAINTENANCE": "false" },
       "d1_databases": [
         { "binding": "DB", "database_name": "syu-statement-staging", "database_id": "e5bf9df0-6fc0-4e93-94fa-bffd74b78396", "migrations_dir": "drizzle" }
       ]
@@ -35,7 +35,7 @@
       // 보호책임자(PRIVACY_OFFICER)는 공개 저장소에 남지 않도록 Worker secret으로 등록한다.
       // COLLECTION_ENABLED는 운영자의 최종 공개 승인 후에만 "true"로 바꾼다.
       "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "Live" }] },
-      "vars": { "APP_ENV": "production", "SITE_HOST": "syu-assemble.com", "COLLECTION_ENABLED": "true", "MAINTENANCE": "false", "MAIL_DAILY_LIMIT": "2000" },
+      "vars": { "APP_ENV": "production", "SITE_HOST": "syu-assemble.com", "COLLECTION_ENABLED": "true", "MAINTENANCE": "false" },
       "d1_databases": [
         { "binding": "DB", "database_name": "syu-statement-production", "database_id": "79b5b078-6f34-4f7d-983e-933dfd4f7c32", "migrations_dir": "drizzle" }
       ]

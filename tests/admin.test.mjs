@@ -19,10 +19,10 @@ test('관리자 인증: 인증 앱 번호, 재사용, 권한 분리', async () =
   assert.equal((await login(code, '192.0.2.11')).status, 401, '번호 재사용 차단')
   assert.equal((await s.call('/api/admin', { cookie })).status, 200)
   assert.equal((await s.call('/api/admin', { cookie: device.split(';')[0] })).status, 401, '기기 표시만으로는 로그인되지 않음')
-  const student = await s.login('student@syuin.ac.kr')
-  for (const c of [null, student, student.replace('syu_session', 'syu_admin')]) {
+  const gate = (await post({ action: 'gate' })).cookie, screen = (await post({ action: 'screen' })).cookie
+  for (const c of [null, gate, screen, gate.replace('syu_gate', 'syu_admin'), '__Host-syu_admin=' + await s.enter()]) {
     assert.equal((await s.call('/api/admin', { cookie: c })).status, 401)
-    for (const action of ['settings', 'pause', 'resume', 'begin', 'finish', 'draft', 'publish', 'screen']) assert.equal((await post({ action }, c)).status, 401, action)
+    for (const action of ['settings', 'pause', 'resume', 'goal', 'begin', 'finish', 'tickets', 'tickets-close', 'tickets-reset', 'gate', 'draft', 'publish', 'screen']) assert.equal((await post({ action }, c)).status, 401, action)
   }
 })
 test('번호 대입은 IP와 전체 횟수로 막고, 로그인한 적이 있는 기기는 막히지 않음', async () => {
@@ -56,31 +56,30 @@ test('처리방침 버전 게시와 이력, HTML 이스케이프', async () => {
   assert.equal((await post({ action: 'publish', kind: 'privacy' })).status, 409)
 })
 test('일시정지와 재개', async () => {
-  await post({ action: 'pause' })
-  assert.equal((await s.call('/api/vote')).json.phase, 'paused')
-  await post({ action: 'resume' })
-  assert.equal((await s.call('/api/vote')).json.phase, 'open')
+  const phases = async () => (await s.call('/api/vote')).json.polls.map(p => p.phase)
+  assert.equal((await post({ action: 'pause' })).status, 400, '의안을 정해야 함')
+  await post({ action: 'pause', poll: 'ballot' }); assert.deepEqual(await phases(), ['open', 'paused'], '다른 의안은 그대로')
+  await post({ action: 'resume', poll: 'ballot' }); assert.deepEqual(await phases(), ['open', 'open'])
 })
 test('감사 기록에 로그인 실패를 남기되 방문자의 IP와 이메일은 남기지 않음', async () => {
   await s.call('/api/admin', { ip: '203.0.113.200', body: { action: 'login', code: '000000' } })
   const log = JSON.stringify((await s.db.prepare('SELECT * FROM audit_log').all()).results)
   assert.match(log, /로그인 실패/); assert.doesNotMatch(log, /@|203\.0\.113\.200/)
 })
-test('자동 정리: 만료된 인증번호, 세션, 요청 제한 기록만 삭제', async () => {
+test('자동 정리: 만료된 관리자 로그인과 요청 제한 기록만 삭제', async () => {
   const now = Date.now()
-  await s.login('live@syuin.ac.kr'); await s.requestCode('stale@syuin.ac.kr')
-  await s.cron(now); assert.equal(await s.count('login_codes'), 1, '유효한 데이터는 유지')
-  await s.cron(now + 6 * 60_000); assert.equal(await s.count('login_codes'), 0); assert.ok(await s.count('login_sessions') > 0)
-  await s.cron(now + 31 * 60_000); assert.equal(await s.count('login_sessions'), 0); assert.equal(await s.count('admin_sessions'), 0)
+  await s.db.prepare('DELETE FROM admin_sessions').run(); await s.admin(1); await s.enter(); const tickets = await s.count('tickets')
+  await s.cron(now); assert.equal(await s.count('admin_sessions'), 1, '유효한 데이터는 유지')
+  await s.cron(now + 31 * 60_000); assert.equal(await s.count('admin_sessions'), 0); assert.equal(await s.count('tickets'), tickets, '투표 중인 투표권은 유지')
   await s.cron(now + 2 * DAY); assert.equal(await s.count('request_limits'), 0)
 })
 test('정리 실패를 기록하고 한 시간에 한 번 알림', async () => {
   const t = await start()
   try {
-    await t.db.prepare('ALTER TABLE login_codes RENAME TO broken').run()
+    await t.db.prepare('ALTER TABLE ticket_votes RENAME TO broken').run()
     await t.cron(); await t.cron()
     const alerts = t.mails.filter(m => m.to[0] === 'alert@example.test')
-    assert.equal(alerts.length, 1); assert.match(alerts[0].text, /login_codes/)
+    assert.equal(alerts.length, 1); assert.match(alerts[0].text, /ticket_votes/)
     assert.equal(await t.db.prepare('SELECT COUNT(*) n FROM job_runs WHERE ok=0').first('n'), 2)
     assert.equal(await t.db.prepare('SELECT cleaned FROM settings').first('cleaned'), null)
   } finally { await t.stop() }
@@ -88,9 +87,9 @@ test('정리 실패를 기록하고 한 시간에 한 번 알림', async () => {
 test('처리방침이 검토본이면 접수가 열리지 않음', async () => {
   const t = await start({ open: false })
   try {
-    const a = await t.admin(), send = body => t.call('/api/admin', { cookie: a, body }), now = Date.now(), phase = async () => (await t.call('/api/vote')).json.phase
-    assert.equal((await send({ action: 'settings', opens: now - 1000, closes: now + DAY })).status, 200)
-    await send({ action: 'resume' })
+    const a = await t.admin(), send = body => t.call('/api/admin', { cookie: a, body }), now = Date.now(), phase = async () => (await t.call('/api/vote')).json.polls[1].phase
+    assert.equal((await send({ action: 'settings', poll: 'ballot', opens: now - 1000, closes: now + DAY })).status, 200)
+    await send({ action: 'resume', poll: 'ballot' })
     assert.equal(await phase(), 'setup')
     assert.equal((await send({ action: 'publish', kind: 'privacy' })).status, 200)
     assert.equal(await phase(), 'setup', '투표 안건도 확정해야 함')

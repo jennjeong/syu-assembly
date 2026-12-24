@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { createHmac } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { ENTRY, TICKET, random } from '../lib/code.ts'
 import { Miniflare, Response, convertV4MiniflareOptions } from 'miniflare'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -21,7 +22,7 @@ export function totp(offset = 0) {
 }
 
 export async function start({ vars = {}, open = true, port } = {}) {
-  const mails = [], control = { mailStatus: 200 }
+  const mails = []
   const config = JSON.parse(readFileSync(root + 'dist/server/wrangler.json', 'utf8'))
   const files = readdirSync(root + 'dist/server', { recursive: true }).filter(f => f.endsWith('.js')).sort((a, b) => (b === 'index.js') - (a === 'index.js'))
   const modules = files.map(f => ({ type: 'ESModule', path: root + 'dist/server/' + f, contents: readFileSync(root + 'dist/server/' + f, 'utf8') }))
@@ -30,12 +31,9 @@ export async function start({ vars = {}, open = true, port } = {}) {
     compatibilityDate: config.compatibility_date, compatibilityFlags: config.compatibility_flags, d1Databases: ['DB'],
     durableObjects: { LIVE: { className: 'Live', useSQLite: true } },
     assets: { directory: root + 'dist/client', binding: 'ASSETS', routerConfig: { has_user_worker: true } },
-    bindings: { APP_ENV: 'test', COLLECTION_ENABLED: 'true', MAIL_DAILY_LIMIT: '90', ...SECRETS, ...vars },
+    bindings: { APP_ENV: 'test', COLLECTION_ENABLED: 'true', ...SECRETS, ...vars },
     async outboundService(req) {
       if (new URL(req.url).hostname !== 'api.resend.com') return new Response('blocked', { status: 599 })
-      const fail = control.fail?.shift()
-      if (fail) return Response.json({ name: fail.name }, { status: fail.status })
-      if (control.mailStatus !== 200) return new Response('{}', { status: control.mailStatus })
       mails.push(await req.json())
       return Response.json({ id: 'test' })
     },
@@ -45,7 +43,7 @@ export async function start({ vars = {}, open = true, port } = {}) {
     for (const sql of readFileSync(root + 'drizzle/' + file, 'utf8').split('--> statement-breakpoint')) await db.prepare(sql.trim()).run()
   const now = Math.floor(Date.now() / 60_000) * 60_000 // 관리자 입력란처럼 분 단위
   if (open) {
-    await db.prepare('UPDATE settings SET voteOpens=?,voteCloses=?,paused=0').bind(now - DAY, now + DAY).run()
+    await db.prepare('UPDATE polls SET opens=?,closes=?,paused=0').bind(now - DAY, now + DAY).run()
     await db.prepare('UPDATE documents SET published=?').bind(now - DAY).run()
   }
   const call = async (path, { method, body, cookie, ip = '192.0.2.1', headers = {} } = {}) => {
@@ -59,17 +57,16 @@ export async function start({ vars = {}, open = true, port } = {}) {
     try { json = JSON.parse(text) } catch {}
     return { status: res.status, headers: res.headers, text, json, cookie: res.headers.get('set-cookie')?.split(';')[0], setCookie: res.headers.get('set-cookie') }
   }
-  const requestCode = (email, opts) => call('/api/auth', { ...opts, body: { action: 'request', email, consent: true, transfer: true } })
-  const codeOf = email => mails.findLast(m => m.to[0] === email)?.text.match(/\d{6}/)[0]
-  const login = async (email, opts) => {
-    const sent = await requestCode(email, opts)
-    if (sent.status !== 200) throw Error('code request failed: ' + sent.text)
-    return (await call('/api/auth', { ...opts, body: { action: 'verify', email, code: codeOf(email) } })).cookie
-  }
+  const poll = (id, fields) => db.prepare(`UPDATE polls SET ${Object.keys(fields).map(k => k + '=?').join(',')} WHERE id=?`).bind(...Object.values(fields), id).run()
+  /** 입장 QR 코드를 하나 만든다. */
+  const entry = async () => { const code = random(ENTRY); await db.prepare(`INSERT INTO tickets VALUES(?,'ACTIVE',0)`).bind(code).run(); return code }
+  const claim = (entry, ticket, opts) => call('/api/ticket', { ...opts, body: { action: 'claim', entry, ticket } })
+  /** 입장 QR을 찍어 투표권을 받는다. */
+  const enter = async opts => { const ticket = random(TICKET), r = await claim(await entry(), ticket, opts); if (r.status !== 200) throw Error('claim failed: ' + r.text); return ticket }
   const venue = (offset = 0) => (parseInt(createHmac('sha256', SECRETS.AUTH_SECRET).update('venue:' + (Math.floor(Date.now() / 60_000) + offset)).digest('hex').slice(0, 12), 16) % 100_000).toString().padStart(5, '0')
-  const cast = (cookie, choice, extra) => call('/api/vote', { cookie, body: { venue: venue(), near: true, choice, student: true, agree: true, sensitive: true, transfer: true, ballot: 3, privacy: 6, ...extra } })
+  const cast = (ticket, choice, extra, opts) => call('/api/vote', { ...opts, body: { ticket, poll: 'ballot', venue: venue(), near: true, choice, student: true, agree: true, sensitive: true, transfer: true, doc: extra?.poll === 'first' ? 1 : 3, privacy: 6, ...extra } })
   const admin = async (offset = 0) => (await call('/api/admin', { body: { action: 'login', code: totp(offset) } })).cookie
   const cron = async time => { const w = await mf.getWorker(); await w.scheduled({ scheduledTime: new Date(time ?? Date.now()), cron: '*/10 * * * *' }) }
   const count = table => db.prepare(`SELECT COUNT(*) n FROM ${table}`).first('n')
-  return { mf, db, mails, control, call, requestCode, codeOf, login, venue, cast, admin, cron, count, stop: () => mf.dispose() }
+  return { mf, db, mails, call, poll, entry, claim, enter, venue, cast, admin, cron, count, stop: () => mf.dispose() }
 }

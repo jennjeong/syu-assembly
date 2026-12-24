@@ -1,17 +1,21 @@
 import { DAY, MINUTE, allow } from './security'
-import { sendMail } from './school'
+import { sendMail } from './mail'
 type Env = Cloudflare.Env
 
 export async function cleanup(env: Env, now = Date.now()) {
   const db = env.DB, failed: string[] = []
   let removed = 0
   const jobs: [string, () => Promise<number>][] = [
-    ...['login_codes', 'login_sessions', 'admin_sessions', 'request_limits'].map((t): [string, () => Promise<number>] =>
+    ...['admin_sessions', 'request_limits'].map((t): [string, () => Promise<number>] =>
       [t, async () => (await db.prepare(`DELETE FROM ${t} WHERE expires<=?`).bind(now).run()).meta.changes]),
     ['audit_log', async () => (await db.prepare('DELETE FROM audit_log WHERE at<=?').bind(now - 730 * DAY).run()).meta.changes],
     ['job_runs', async () => (await db.prepare('DELETE FROM job_runs WHERE at<=?').bind(now - 90 * DAY).run()).meta.changes],
-    // 투표가 끝나면 투표했다는 기록을 지우고 찬성·반대·기권 합계만 남긴다.
-    ['ballot_voters', async () => (await db.prepare('DELETE FROM ballot_voters WHERE EXISTS(SELECT 1 FROM settings WHERE id=1 AND voteCloses<=?)').bind(now).run()).meta.changes],
+    // 의안의 투표가 끝나면 투표했다는 기록을 지우고 찬성·반대·기권 합계만 남긴다.
+    ['ticket_votes', async () => (await db.prepare('DELETE FROM ticket_votes WHERE poll IN (SELECT id FROM polls WHERE closes<=?)').bind(now).run()).meta.changes],
+    // 모든 의안이 끝나면 투표권도 지운다. 부결 등으로 열지 않은 의안이 남아도 마지막 투표가 끝나고 하루가 지나면 지운다.
+    ['tickets', async () => (await db.prepare(
+      `DELETE FROM tickets WHERE NOT EXISTS(SELECT 1 FROM polls WHERE opens<=?1 AND (closes IS NULL OR closes>?1))
+        AND (NOT EXISTS(SELECT 1 FROM polls WHERE closes IS NULL OR closes>?1) OR (SELECT MAX(closes) FROM polls WHERE closes<=?1)<=?2)`).bind(now, now - DAY).run()).meta.changes],
   ]
   for (const [name, run] of jobs) {
     try { removed += await run() } catch { failed.push(name) }

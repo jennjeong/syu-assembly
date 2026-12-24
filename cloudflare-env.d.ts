@@ -7,7 +7,6 @@ declare namespace Cloudflare {
     COLLECTION_ENABLED: string
     /** 'true'면 모든 변경 요청을 거부한다. 백업 복원 중에만 쓴다. */
     MAINTENANCE?: string
-    MAIL_DAILY_LIMIT: string
     AUTH_SECRET?: string
     RESEND_API_KEY?: string
     MAIL_FROM?: string

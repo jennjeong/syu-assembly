@@ -1,5 +1,5 @@
 /* 참여자가 보는 화면(첫 화면, 투표, 처리방침, 현장 코드). 규칙은 모두 .night 아래에 둔다. */
-html:has(.night){background:#131c2e;scroll-padding-top:0;scrollbar-color:#4a5877 #131c2e}
+html:has(.night){background:#131c2e;color-scheme:dark;scroll-padding-top:0;scrollbar-color:#4a5877 #131c2e}
 /* 움직이지 않는 배경. 움직임을 줄인 기기나 WebGL을 못 쓰는 기기에서 그대로 보인다. */
 .ground{position:fixed;inset:0;height:100lvh;z-index:-1;pointer-events:none;background-color:#131c2e;background-image:radial-gradient(70.8vw 62.2vh at 50.0% 104.4%,rgb(52 64 90/0.2) 65%,rgb(52 64 90/0.1) 82%,rgb(52 64 90/0) 100%),
 radial-gradient(29.2vw 36.7vh at 50.0% 94.4%,rgb(52 64 90/0.25) 43%,rgb(52 64 90/0.125) 71%,rgb(52 64 90/0) 100%),
@@ -61,7 +61,7 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
 .ground canvas[data-on]{opacity:1}
 
 .night{
-  --ink:#131c2e;--ink-2:#1c2740;--cream:#ede6d8;--dim:#cbc7be;--hair:rgb(237 230 216/.24);--paper:#efeae0;--graphite:#1b1b19;--muted:#45433e;--seal:#a8402c;
+  --ink:#131c2e;--ink-2:#1c2740;--cream:#ede6d8;--dim:#cbc7be;--hair:rgb(237 230 216/.24);--seal:#ff6f5e;
   --pad:clamp(20px,2.8vw,40px);--ease:cubic-bezier(.22,1,.36,1);
   --display:clamp(2.9rem,14.2vw,5.6rem);--h1:clamp(1.75rem,4.4vw,4rem);--h2:clamp(1.8rem,4.1vw,3.6rem);--h3:clamp(1.25rem,2.3vw,2rem);
   position:relative;isolation:isolate;min-height:100svh;color:var(--cream);font-size:1.06rem;line-height:1.75;letter-spacing:-.02em;-webkit-font-smoothing:antialiased;overflow-x:clip;
@@ -74,18 +74,16 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   button{background:none;border:0;padding:0;cursor:pointer}
   a{color:inherit}
   :focus-visible{outline:2px dashed var(--cream);outline-offset:6px}
-  :is(.paper,.sheet) :focus-visible{outline-color:var(--graphite);outline-offset:4px}
+  :is(.paper,.sheet) :focus-visible{outline-offset:4px}
 
   /* 이름표, 단추 */
   .tag{display:inline-flex;align-items:center;gap:10px;font-size:1rem;font-weight:600;letter-spacing:.01em;line-height:1.5}
   .tag svg{width:12px;height:12px;flex:none}
-  .go{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 38px;background:var(--cream);color:var(--ink);font-size:1.1rem;font-weight:700;text-decoration:none;white-space:nowrap;transition:background .15s}
-  .go:hover{background:#fff}
+  .go{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 38px;border:1px solid;background:rgb(237 230 216/.1);font-size:1.1rem;font-weight:700;text-decoration:none;white-space:nowrap;transition:background .15s}
+  .go:hover{background:rgb(237 230 216/.2)}
   .go:active{opacity:.8}
-  .go:disabled{background:none;color:var(--cream);box-shadow:inset 0 0 0 1px var(--hair);cursor:not-allowed}
-  :is(.paper,.sheet) .go{width:100%;margin-top:22px;background:var(--ink);color:var(--cream)}
-  :is(.paper,.sheet) .go:hover{background:#34405a}
-  :is(.paper,.sheet) .go:disabled{background:#d6ccb7;color:var(--muted);box-shadow:none}
+  .go:disabled{background:none;color:var(--dim);border-color:var(--hair);cursor:not-allowed}
+  :is(.paper,.sheet) .go{width:100%;margin-top:22px}
   .text,.actions button{display:inline-flex;align-items:center;gap:8px;min-height:48px;font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:7px}
   :is(.text,.actions button):hover{text-decoration-thickness:2px}
   :is(.text,.actions button):disabled{opacity:.6;cursor:not-allowed}
@@ -216,15 +214,13 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   .menu [aria-current] .turn{display:block}
   .menu .go{margin-top:auto}
 
-  /* 종이 */
-  .paper,.sheet{background:var(--paper);color:var(--graphite)}
-  .sheet{width:min(540px,calc(100vw - 24px));max-height:88dvh;padding:26px clamp(20px,5vw,32px) 32px}
+  /* 창. 밝은 바탕은 입장 QR에만 쓴다. */
+  .sheet{background:var(--ink-2);color:var(--cream);border:1px solid var(--hair);width:min(540px,calc(100vw - 24px));max-height:88dvh;padding:26px clamp(20px,5vw,32px) 32px}
   .sheet .top{display:flex;align-items:center;justify-content:space-between}
   .sheet .top button{display:grid;place-items:center;width:48px;height:48px;margin-right:-12px}
   .sheet h2{font-size:1.75rem}
-  .sheet.clear{width:min(680px,100vw);max-width:none;max-height:none;height:100dvh;padding:calc(18px + env(safe-area-inset-top)) var(--pad) calc(40px + env(safe-area-inset-bottom));background:none;color:var(--cream)}
+  .sheet.clear{width:min(680px,100vw);max-width:none;max-height:none;height:100dvh;padding:calc(18px + env(safe-area-inset-top)) var(--pad) calc(40px + env(safe-area-inset-bottom));background:none;border:0}
   .sheet.clear::backdrop{background:rgb(19 28 46/.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
-  .sheet.clear :focus-visible{outline-color:var(--cream)}
   .sheet input{width:100%}
   .policy{overflow-wrap:anywhere}
   .policy>:is(p,ul){margin-top:12px;color:rgb(237 230 216/.92)}
@@ -241,17 +237,17 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   .lead{padding:0 8px}
   .lead h1{margin:14px 0 16px;font-size:clamp(1.5rem,3.1vw,2.7rem);line-height:1.45}
   .lead .rest{margin:0;font-size:1.05rem}
-  .booth .paper{scroll-margin-top:12px;padding:clamp(24px,3vw,40px) clamp(20px,3vw,40px) clamp(28px,3vw,40px);min-width:0}
+  .booth .paper{scroll-margin-top:12px;padding:clamp(24px,3vw,32px) 8px 28px;border-top:1px solid var(--hair);width:100%;min-width:0}
   .paper h2{font-size:clamp(1.65rem,2.8vw,2.3rem);line-height:1.36}
   .paper form>p,.paper h2+p{margin-top:12px}
   .step{margin-bottom:22px}
   .step div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-  .step i{height:2px;background:var(--graphite);opacity:.26;transition:opacity .4s}
+  .step i{height:2px;background:var(--cream);opacity:.26;transition:opacity .4s}
   .step [data-on]{opacity:1}
   label{display:block;margin-top:24px;font-weight:600}
-  input:not([type=checkbox],[type=radio]){display:block;width:100%;height:54px;margin-top:2px;padding:0;background:none;border:0;border-bottom:1px solid var(--graphite);font-size:1.12rem;font-weight:400}
-  input:not([type=checkbox],[type=radio]):focus-visible{outline:0;box-shadow:inset 0 -2px var(--graphite)}
-  input::placeholder{color:#5c5a54;opacity:1}
+  input:not([type=checkbox],[type=radio]){display:block;width:100%;height:54px;margin-top:2px;padding:0;background:none;border:0;border-bottom:1px solid var(--cream);font-size:1.12rem;font-weight:400}
+  input:not([type=checkbox],[type=radio]):focus-visible{outline:0;box-shadow:inset 0 -2px var(--cream)}
+  input::placeholder{color:#a9abb0;opacity:1}
   input:disabled{opacity:.6}
   .otp:not(:placeholder-shown){font:400 2.1rem/1 var(--font);letter-spacing:.32em}
   .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 28px;margin-top:12px}
@@ -259,35 +255,63 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   .ballot>*{position:relative;display:grid;grid-template-columns:1fr clamp(84px,24%,120px);margin:0;min-height:112px;cursor:pointer}
   .ballot>*+*{border-top:1px solid}
   /* 고르기 전에 한쪽만 달라 보이지 않도록 마우스를 올려도 색을 바꾸지 않는다. */
-  .ballot label:has(:focus-visible){outline:2px dashed var(--graphite);outline-offset:4px}
+  .ballot label:has(:focus-visible){outline:2px dashed var(--cream);outline-offset:4px}
   .ballot input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
   .ballot span{align-self:center;padding:16px 14px 16px 20px}
   .ballot b{display:block;font:400 2.1rem/1.25 var(--font);letter-spacing:.06em}
-  .ballot small{display:block;margin-top:4px;font-size:1rem;font-weight:400;line-height:1.5;color:var(--muted)}
+  .ballot small{display:block;margin-top:4px;font-size:1rem;font-weight:400;line-height:1.5;color:var(--dim)}
   .ballot i{display:grid;place-items:center;border-left:1px solid}
-  .stamp{width:66px;height:66px;color:#d3201f;rotate:-6deg}
+  .stamp{width:66px;height:66px;color:#f04a3e;rotate:-6deg}
   .ballot .stamp{opacity:0;scale:1.6}
   .ballot.picked .stamp{opacity:1;scale:1}
   .ballot :checked~i .stamp{opacity:1;scale:1;transition:scale .18s cubic-bezier(.3,1.5,.6,1),opacity .06s}
   .box{display:flex;gap:12px;align-items:flex-start;padding:6px 0;margin-top:14px;font-size:1.05rem;line-height:1.6;cursor:pointer}
-  .box input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--ink)}
-  .consent{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-top:22px;padding:14px 0;border-block:1px solid #b9b5ac;font-size:1rem;line-height:1.6}
-  .consent dt{color:var(--muted);white-space:nowrap}
+  .box input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--cream)}
+  .consent{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-top:22px;padding:14px 0;border-block:1px solid var(--hair);font-size:1rem;line-height:1.6}
+  .consent dt{color:var(--dim);white-space:nowrap}
   .consent dd{overflow-wrap:anywhere}
   .consent+.box{margin-top:8px}
-  .fine{margin-top:14px;font-size:1rem;line-height:1.65;color:var(--muted)}
+  .fine{margin-top:14px;font-size:1rem;line-height:1.65;color:var(--dim)}
   .over{text-align:center;padding:20px 0 8px}
   .over .stamp{width:96px;height:96px;margin-bottom:16px}
-  .paper .tally rect,.paper progress{fill:#d6ccb7;background:#d6ccb7}
-  .paper .tally .yes{fill:var(--ink)}
-  .paper .tally .no{fill:#83807a}
   .paper .tally b{font-size:clamp(1.5rem,7.2vw,3.2rem)}
-  .paper .tally small{color:var(--muted)}
-  .paper progress::-webkit-progress-bar{background:#d6ccb7}
-  .paper progress::-webkit-progress-value{background:var(--ink)}
-  .paper progress::-moz-progress-bar{background:var(--ink)}
   [role=status]:not(:empty){margin-top:16px;font-weight:600}
   .paper [role=status]:not(:empty){margin-bottom:8px;border-left:3px solid var(--seal);padding-left:12px}
+
+  .booth.one{max-width:640px;grid-template-columns:minmax(0,1fr)}
+  .paper h1{font-size:clamp(1.75rem,5vw,2.4rem);line-height:1.36;margin:0 0 14px}
+  .paper .tag+h1{margin-top:12px}
+  .paper .go{text-align:center}
+  .recover{margin:22px 0;padding:22px 8px;border:1px solid;text-align:center;font-size:clamp(1.2rem,7vw,2.6rem);line-height:1.2;letter-spacing:.02em;white-space:nowrap}
+  .states{margin-top:22px;border-top:1px solid var(--hair);text-align:left}
+  .states div{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--hair)}
+  .states dd{white-space:nowrap;font-weight:700}
+  .result{margin-top:30px;padding-top:24px;border-top:1px solid var(--hair)}
+  .step.two-steps div{grid-template-columns:repeat(2,1fr)}
+  .which{margin:0 0 14px;color:var(--dim);font-size:1.15rem;font-weight:700}
+  article+article{margin-top:clamp(80px,9vw,140px)}
+  .count.small+.count.small{padding-top:0}
+
+  /* 입장 QR. 담당자의 태블릿이나 노트북 */
+  .gate{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:5vw;min-height:100svh;padding:4vh 4vw}
+  .ticket svg,.ticket>div{display:block;width:min(88vh,50vw);height:min(88vh,50vw);background:#fff}
+  .ticket path{fill:#000}
+  .ticket>div{display:grid;place-items:center;padding:24px;background:none;border:1px solid var(--hair);text-align:center}
+  .side h1{margin:16px 0 22px;font-size:clamp(1.9rem,4vw,3.6rem);line-height:1.3}
+  .side b{display:block;margin-top:4px;font-size:clamp(1.5rem,2.8vw,2.4rem);font-weight:400;letter-spacing:.06em;white-space:nowrap}
+  .given{margin-top:24px;font-weight:700}
+  .side .soft{color:var(--dim)}
+  @media(max-width:1000px) and (orientation:portrait){
+    .gate{grid-template-columns:1fr;align-content:center;gap:24px;padding:20px}
+    .ticket svg,.ticket>div{width:min(100%,56vh);height:auto;aspect-ratio:1;margin:auto}
+    .side h1{margin:8px 0 14px;font-size:1.8rem}
+    .given{margin-top:12px}
+  }
+  @media(max-width:500px) and (orientation:portrait){
+    .gate{gap:16px;padding:16px 20px}
+    .ticket svg,.ticket>div{width:min(100%,40vh)}
+    .side h1{font-size:1.5rem}
+  }
 
   /* 총회 현장 큰 화면. 1920x1080, 1280x720, 세로 화면에서 스크롤 없이 들어온다. */
   .screen{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:stretch;gap:4vw;height:100svh;padding:min(5vh,3vw) min(5vh,3vw) min(5vh,3vw) 4vw}

@@ -1,6 +1,6 @@
-import { MINUTE, digest, getCookie, newToken, reply, same, setCookie } from './security'
+import { HOUR, MINUTE, digest, getCookie, newToken, reply, same, setCookie } from './security'
 type Env = Cloudflare.Env
-const COOKIE = '__Host-syu_screen', HOUR = 60 * MINUTE
+const COOKIE = '__Host-syu_screen'
 /** 화면에서 사라진 뒤에도 2~3분 동안은 입력할 수 있게 앞의 두 코드까지 받는다. */
 const GRACE = 2
 

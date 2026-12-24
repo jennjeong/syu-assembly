@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import type { Doc } from '@/lib/docs'
 import type { VoteStatus } from '@/lib/vote'
-import { ASSEMBLY, CHOICE, CHOICES, LIVE_NOTE, OPERATOR, HOST, percent, sum } from '@/lib/site'
+import { ASSEMBLY, CHOICE, CHOICES, LIVE_NOTE, OPERATOR, HOST, POLL, percent, sum, type Poll } from '@/lib/site'
 import { api } from './api'
 import { Document, agenda, effective } from './document'
 import { Ground } from './ground'
@@ -14,33 +14,33 @@ import { Tally } from './tally'
 import { time } from './time'
 
 type Modal = '' | '공유하기' | '개인정보 처리방침'
-const READY = '총회에 오기 전에 휴대전화로 학교 웹메일에 로그인되는지 확인해 주세요.'
+const READY = '총회에 올 때 휴대전화와 신분증, 재학 확인 자료를 준비해 주세요.'
 const sections = [['투표 안건', 'question'], ['참여 순서', 'guide'], ['투표 현황', 'count'], ['익명 처리', 'secret'], ['투표 일정', 'notice'], ['자주 묻는 질문', 'faq']]
 const steps = [
   ['입장 확인', '재학 여부와 본인 여부를 확인합니다. 2026년 12월 1일 이후 발급된 재학증명서나 SU-WINGS 실시간 조회 화면을, 유효한 사진 부착 신분증과 함께 보여 주세요.', '2가지', '재학 확인 자료와 신분증'],
-  ['학교 웹메일 인증', '@syuin.ac.kr 주소를 입력하면 인증번호를 보냅니다. 학교 비밀번호는 입력하지 않습니다.', '6자리', '인증번호, 5분 동안 유효'],
-  ['찬성, 반대, 기권 선택', '안건과 각 항목의 뜻을 읽고 하나를 고릅니다. 미리 선택된 항목은 없습니다.', '1번', '계정당 투표할 수 있는 횟수'],
+  ['투표권 받기', '담당자가 보여 주는 QR을 휴대전화 카메라로 찍습니다. 한 사람이 찍으면 바로 새 QR로 바뀝니다. 투표권을 받으면 나오는 복구 코드는 꼭 캡처해 두세요.', '1장', '한 사람이 받는 투표권'],
+  ['찬성, 반대, 기권 선택', '안건과 각 항목의 뜻을 읽고 하나를 고릅니다. 미리 선택된 항목은 없습니다.', '1번', '의안마다 투표할 수 있는 횟수'],
   ['현장 코드 입력', '총회 현장 화면에 나온 숫자를 입력합니다. 이때 휴대전화 위치도 확인해, 선교70주년기념관에서 1km 안에 있어야 투표할 수 있습니다.', '5자리', '1분마다 새 코드로 바뀜'],
-  ['투표 확정', '확정하면 바로 로그아웃됩니다. 그 뒤에는 바꾸거나 취소할 수 없습니다.', '즉시', '고른 항목의 합계에 반영'],
+  ['투표 확정', '확정한 뒤에는 바꾸거나 취소할 수 없습니다. 의안이 여러 개면 같은 투표권으로 의안마다 투표합니다.', '즉시', '고른 항목의 합계에 반영'],
 ]
 const faq = [
-  ['찬성을 고르면 탄핵에 찬성한다는 뜻인가요?', '아닙니다. 이번 투표의 찬성은 탄핵소추를 규탄하는 입장을 내는 데 찬성한다는 뜻이고, 반대는 그 입장을 내는 데 반대한다는 뜻입니다.'],
+  ['탄핵소추 규탄 안건에서 찬성은 탄핵에 찬성한다는 뜻인가요?', '아닙니다. 이 안건의 찬성은 탄핵소추를 규탄하는 입장을 내는 데 찬성한다는 뜻이고, 반대는 그 입장을 내는 데 반대한다는 뜻입니다.'],
   ['기권하면 어떻게 되나요?', '기권은 찬성이나 반대에 넣지 않고 따로 셉니다. 투표한 것으로 처리되어 나중에 찬성이나 반대로 바꿀 수 없습니다.'],
-  ['안건은 어떻게 가결되나요?', `${ASSEMBLY.rule} 이 화면의 비율은 기권을 포함해 투표한 사람 전체를 기준으로 계산한 값입니다. 가결되면 총회 직후 성명을 발표합니다.`],
+  ['안건은 어떻게 가결되나요?', `${ASSEMBLY.rule} 이 화면의 비율은 기권을 포함해 투표한 사람 전체를 기준으로 계산한 값입니다. 탄핵소추 규탄 안건이 가결되면 총회 직후 성명을 발표합니다.`],
   ['총회에 입장할 때 무엇이 필요한가요?', '두 가지를 함께 제시해야 합니다. 하나는 유효한 사진 부착 신분증입니다. 다른 하나는 2026년 12월 1일 이후 발급된 재학증명서 1부, 또는 본인이 SU-WINGS에 접속해 성명과 학적상태(‘재학’)가 함께 보이는 실시간 조회 화면입니다. 캡처하거나 촬영한 화면은 인정하지 않습니다.'],
-  ['학생총회 제1호 의안은 무엇인가요?', '소집 절차 확인, 한시적 심의·의결 권한 부여, 임시 운영 기준 채택 여부를 묻는 의안입니다. 최종 채택 여부는 학생총회에서 회원들의 표결로 결정합니다. 세부 내용과 임시 운영 기준은 비대위가 총회 전에 공개합니다. 이 사이트의 ‘투표 안건’은 제1호 의안과 다른 안건입니다.'],
-  ['현장에 가지 않아도 투표할 수 있나요?', '할 수 없습니다. 총회 현장 화면에 나오는 5자리 코드를 입력해야 하고, 휴대전화 위치가 선교70주년기념관에서 1km 안이어야 합니다. 코드는 1분마다 바뀝니다.'],
-  ['인증 메일이 오지 않아요.', '정크 메일함을 먼저 확인하고, 1분 뒤 ‘재발송’을 눌러 주세요. 그래도 오지 않으면 총회 현장의 비대위에 알려 주세요.'],
+  ['학생총회 제1호 의안은 무엇인가요?', '소집 절차 확인, 한시적 심의·의결 권한 부여, 임시 운영 기준 채택 여부를 묻는 의안입니다. 최종 채택 여부는 학생총회에서 회원들의 표결로 결정합니다. 세부 내용과 임시 운영 기준은 비대위가 총회 전에 공개합니다. 이 사이트에서 탄핵소추 규탄 안건과 따로 투표합니다.'],
+  ['현장에 가지 않아도 투표할 수 있나요?', '할 수 없습니다. 투표권을 총회 입구에서만 나눠 줍니다. 투표할 때는 현장 화면에 나오는 5자리 코드를 입력해야 하고, 휴대전화 위치가 선교70주년기념관에서 1km 안이어야 합니다. 코드는 1분마다 바뀝니다.'],
+  ['투표권이 사라졌어요.', '투표권은 QR을 찍은 브라우저에 저장됩니다. 카카오톡이 아니라 그때 쓴 Safari나 Chrome에서 열어 보세요. 그래도 없으면 투표 화면에서 복구 코드를 입력해 주세요. 누가 받았는지 저장하지 않으므로 복구 코드까지 잃어버리면 다시 발급할 수 없습니다.'],
   ['현장 코드가 맞지 않다고 나와요.', '코드가 그사이 바뀌었을 수 있습니다. 화면에 지금 나온 코드를 다시 입력해 주세요. 고른 선택은 그대로 남아 있습니다.'],
   ['위치가 확인되지 않아요.', '휴대전화의 위치 기능과 와이파이를 켜고, 브라우저의 위치 권한에서 ‘허용’과 ‘정확한 위치’를 선택해 주세요. VPN과 위치를 바꾸는 앱은 꺼 주세요. 카카오톡이나 인스타그램에서 열었다면 Safari나 Chrome에서 다시 열어 주세요.'],
   ['내 위치가 기록되나요?', '기록되지 않습니다. 위치는 휴대전화 안에서만 확인하고, 서버에는 1km 안에 있다는 결과만 보냅니다. 그 결과도 저장하지 않습니다.'],
   ['투표한 뒤에 바꾸거나 취소할 수 있나요?', '할 수 없습니다. 누가 어느 쪽을 골랐는지 저장하지 않아 어떤 표인지 찾을 수 없기 때문입니다.'],
-  ['누가 투표했는지, 어느 쪽을 골랐는지 운영자가 알 수 있나요?', '이름과 학번은 받지 않고, 누가 어느 쪽을 골랐는지도 저장하지 않습니다. 계정에는 투표했다는 사실만 원래 이메일로 되돌릴 수 없는 값으로 남기고, 투표가 끝나면 삭제합니다. 다만 인증 메일을 어느 주소로 언제 보냈는지는 메일 발송 업체에 30일간 남아 운영자가 볼 수 있습니다. 찬성, 반대, 기권 수가 실시간으로 바뀌므로 이 시각과 견주면 선택을 짐작할 여지가 있습니다.'],
-  ['누가 참여할 수 있나요?', '학생총회에 출석한 삼육대학교 재학생이 참여할 수 있습니다. 의장과 발의자는 정족수에는 포함되지만 표결권이 없습니다. 준비 TF 구성원은 정족수에 포함되고 표결권도 있습니다. 이메일 인증만으로는 현재 재학 중인지 확인하지 못하므로, 재학 여부는 총회에 입장할 때 확인합니다.'],
+  ['누가 투표했는지, 어느 쪽을 골랐는지 운영자가 알 수 있나요?', '이름과 학번은 받지 않고, 누가 어느 쪽을 골랐는지도 저장하지 않습니다. 투표권을 누가 언제 받았는지도 남기지 않습니다. 투표권마다 어느 의안에 투표했는지만 남기고, 투표가 끝나면 삭제합니다. 다만 찬성, 반대, 기권 수가 실시간으로 바뀌므로 투표하는 순간을 옆에서 본 사람은 선택을 짐작할 수 있습니다.'],
+  ['누가 참여할 수 있나요?', '학생총회에 출석한 삼육대학교 재학생이 참여할 수 있습니다. 의장과 발의자는 정족수에는 포함되지만 표결권이 없습니다. 준비 TF 구성원은 정족수에 포함되고 표결권도 있습니다. 재학 여부는 총회에 입장할 때 확인합니다.'],
   ['결과는 언제 볼 수 있나요?', '찬성, 반대, 기권 수를 투표 중에도 실시간으로 공개합니다. 표가 들어오면 새로고침하지 않아도 화면의 숫자가 바뀝니다.'],
 ]
 
-export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus; ballot: Doc; notice: Doc; privacy: Doc }) {
+export function Home({ initial, docs, notice, privacy }: { initial: VoteStatus; docs: Record<Poll, Doc>; notice: Doc; privacy: Doc }) {
   const [status, setStatus] = useState(initial), [stale, setStale] = useState(false), [modal, setModal] = useState<Modal>('')
   const [msg, setMsg] = useState(''), [here, setHere] = useState(''), [away, setAway] = useState(false), [over, setOver] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null), menu = useRef<HTMLDialogElement>(null), jump = useRef(false), main = useRef<HTMLElement>(null)
@@ -48,7 +48,7 @@ export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus
     try { setStatus(await api<VoteStatus>('/api/vote')); setStale(false) } catch { setStale(true) }
   }, [])
   useEffect(() => {
-    const t = setInterval(() => { if (!document.hidden) refresh() }, 60_000)
+    const t = setInterval(() => { if (!document.hidden) refresh() }, 180_000)
     return () => clearInterval(t)
   }, [refresh])
   useEffect(() => {
@@ -66,7 +66,7 @@ export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus
     hands.forEach(t => addEventListener(t, own, { passive: true }))
     return () => { removeEventListener('scroll', move); hands.forEach(t => removeEventListener(t, own)) }
   }, [])
-  useLive(status.phase !== 'setup' && status.phase !== 'closed', setStatus, refresh)
+  useLive(status.polls.some(p => p.phase !== 'setup' && p.phase !== 'closed'), setStatus, refresh)
   useReveal(main)
 
   function open(next: Modal) {
@@ -79,15 +79,17 @@ export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus
     menu.current?.showModal()
   }
 
-  const { phase, goal } = status, turnout = sum(status), url = typeof location === 'undefined' ? '' : location.origin, item = agenda(ballot.body)
-  const wait = status.opens ? `${time(status.opens)}부터 투표할 수 있습니다.` : '투표 시간은 아직 정해지지 않았습니다.'
+  const { polls, goal } = status, url = typeof location === 'undefined' ? '' : location.origin, every = (p: string) => polls.every(x => x.phase === p), some = (p: string) => polls.some(x => x.phase === p)
+  // 의안이 여러 개라 하나라도 열려 있으면 투표 중으로 안내한다.
+  const phase = some('open') ? 'open' : some('paused') ? 'paused' : every('closed') ? 'closed' : some('closed') ? 'next' : every('setup') ? 'setup' : 'before', opens = polls.flatMap(p => p.phase === 'before' && p.opens ? [p.opens] : [])
+  const wait = opens.length ? `${time(Math.min(...opens))}부터 투표할 수 있습니다.` : '투표 시간은 아직 정해지지 않았습니다.'
   const guide = {
     setup: `${wait} ${READY}`, before: `${wait} ${READY}`,
-    open: '학교 웹메일과 현장 코드를 준비해 주세요.', paused: '투표를 잠시 멈췄습니다. 다시 시작할 때까지 기다려 주세요.',
+    open: '투표권을 받은 휴대전화로 투표해 주세요.', next: '다음 의안의 투표를 기다리고 있습니다.', paused: '투표를 잠시 멈췄습니다. 다시 시작할 때까지 기다려 주세요.',
     closed: '투표가 끝났습니다. 아래 투표 현황의 숫자가 최종 결과입니다.',
   }[phase]
-  const label = { setup: '투표 준비 중', before: '투표 시작 전', open: '투표하기', paused: '투표 잠시 멈춤', closed: '투표 결과 보기' }[phase]
-  const go = phase === 'open' || phase === 'closed' ? <a className="go" href="/vote">{label}</a> : <button className="go" disabled>{label}</button>
+  const label = { setup: '투표 준비 중', before: '투표 화면 열기', open: '투표하기', next: '투표 화면 열기', paused: '투표 화면 열기', closed: '투표 결과 보기' }[phase]
+  const go = phase !== 'setup' ? <a className="go" href="/vote">{label}</a> : <button className="go" disabled>{label}</button>
 
   return <div className="night">
     <Ground />
@@ -107,21 +109,22 @@ export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus
       </section>
 
       <section id="question" className="ask"><Tag>투표 안건</Tag>
-        {item ? <>
+        {polls.map(({ id }) => { const item = agenda(docs[id].body); return <article key={id}><p className="which">{POLL[id]}</p>{item ? <>
           <h2 data-rise>{item.title}</h2>
           <dl className="sides">{CHOICES.map(c => <div key={c} data-rise><dt>{CHOICE[c]}</dt><dd>{item[c]}</dd></div>)}</dl>
           <div className="rest"><Document body={item.rest} /></div>
-        </> : <div className="rest"><Document body={ballot.body} level={2} /></div>}
+        </> : <div className="rest"><Document body={docs[id].body} level={2} /></div>}</article> })}
       </section>
 
-      <section id="guide" className="two"><header><Tag>참여 순서</Tag><h2 data-rise>총회 현장에서<br />휴대전화로 투표합니다</h2><p>{READY} 학교 웹메일로 받은 인증번호가 있어야 투표할 수 있습니다.</p></header>
+      <section id="guide" className="two"><header><Tag>참여 순서</Tag><h2 data-rise>총회 현장에서<br />휴대전화로 투표합니다</h2><p>{READY} 입장할 때 받은 투표권이 있어야 투표할 수 있습니다.</p></header>
         <div className="rows big">{steps.map(([t, body, figure, unit], i) => <details key={t} name="steps" open={!i} data-rise><summary><Turn /><h3>{t}</h3></summary><div><p>{body}</p><p className="figure"><b>{figure}</b><span>{unit}</span></p></div></details>)}</div>
       </section>
 
       <section id="count" className="count"><Tag>투표 현황</Tag>
-        <h2 data-rise>{phase === 'closed' ? '모두' : '지금까지'} {turnout.toLocaleString('ko-KR')}명이 투표했습니다</h2>
-        <Tally votes={status} />
-        <div className="meter"><p>재학생 {goal.toLocaleString('ko-KR')}명 중 <strong>{percent(turnout, goal)}</strong></p><progress max={goal} value={Math.min(turnout, goal)} aria-label="재학생 대비 투표율" /></div>
+        {polls.map(p => { const turnout = sum(p); return <article key={p.id}><p className="which">{POLL[p.id]}</p>
+          <h2 data-rise>{p.phase === 'closed' ? '모두' : '지금까지'} {turnout.toLocaleString('ko-KR')}명이 투표했습니다</h2>
+          <Tally votes={p} />
+          <div className="meter"><p>재학생 {goal.toLocaleString('ko-KR')}명 중 <strong>{percent(turnout, goal)}</strong></p><progress max={goal} value={Math.min(turnout, goal)} aria-label={`${POLL[p.id]} 재학생 대비 투표율`} /></div></article> })}
         <p className="soft">{ASSEMBLY.rule}</p>
         {phase === 'open' && <p className="soft">표가 들어오면 숫자가 바로 바뀝니다.</p>}
         {stale && <button className="text" onClick={refresh}>최신 인원을 불러오지 못했습니다. 다시 시도</button>}
@@ -131,9 +134,9 @@ export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus
         {/* 이름도 얼굴도 남지 않는 자리들 */}
         <div className="seats" aria-hidden="true" data-rise>{[6, 7, 6].map((n, r) => <div key={r}>{Array.from({ length: n }, (_, i) => <i key={i} />)}</div>)}</div>
         <ul>
-          <li>이름, 학번, 학과를 받지 않습니다.</li>
-          <li>한 번만 투표하게 하려고 학교 이메일을 되돌릴 수 없는 값으로 바꿔 저장합니다. 투표가 끝나면 이 값도 삭제합니다.</li>
-          <li>인증 메일을 보낸 주소와 시각은 메일 발송 업체에 30일간 남아 운영자가 볼 수 있습니다.</li>
+          <li>이름, 학번, 학과, 이메일을 받지 않습니다.</li>
+          <li>투표권을 누가 언제 받았는지 저장하지 않습니다.</li>
+          <li>한 번만 투표하게 하려고 투표권마다 어느 의안에 투표했는지만 남깁니다. 투표가 끝나면 이 기록도 삭제합니다.</li>
           <li>{LIVE_NOTE}</li>
         </ul>
       </section>

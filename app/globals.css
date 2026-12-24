@@ -1,49 +1,51 @@
 /* 글꼴은 나눔명조 하나만 쓴다. MyeongjoAll은 화면 글자 모음에 없는 한글이 나올 때만 내려받는다. */
-@font-face{font-family:Myeongjo;font-weight:400;src:url(/fonts/myeongjo-regular.woff2) format("woff2");font-display:swap;unicode-range:U+AC00-AC01,U+AC04,U+AC08,U+AC10,U+AC12,U+AC15,U+AC19,U+AC1C,U+AC70,U+AC74,U+AC78,U+AC80,U+AC83,U+AC8C,U+ACA8-ACA9,U+ACAC,U+ACB0,U+ACBD,U+ACC4,U+ACE0,U+ACE8,U+ACF3,U+ACF5,U+ACFC,U+AD00,U+AD11,U+AD50,U+AD6C-AD6D,U+AD74,U+AD8C,U+ADDC,U+ADF8,U+ADFC,U+AE00,U+AE08-AE09,U+AE30,U+AE34,U+AE38,U+AE41,U+AE4C,U+AEBC,U+AED8,U+AF2D,U+AFB8,U+AFBC,U+AFC0,U+AFD4,U+B00C,U+B010,U+B014,U+B01C-B01D,U+B044,U+B04A,U+B05D,U+B07C,U+B098,U+B09C,U+B0A0,U+B0A8-B0A9,U+B0AC,U+B0B4,U+B0B8,U+B0BC,U+B0C5,U+B0C8,U+B108-B109,U+B118,U+B123-B124,U+B137,U+B144,U+B150,U+B193,U+B204,U+B208,U+B20C,U+B274,U+B290,U+B294,U+B298,U+B2A5,U+B2C8,U+B2D0,U+B2D9,U+B2E4,U+B2E8,U+B2EB-B2EC,U+B2F4-B2F5,U+B2F9,U+B300,U+B354,U+B370,U+B3C4,U+B3CC,U+B3D9,U+B410,U+B418,U+B41C,U+B428-B429,U+B450,U+B454,U+B458,U+B4A4,U+B4DC,U+B4E0,U+B4E4,U+B4F1,U+B514,U+B530,U+B54C,U+B5A0,U+B5A4,U+B5BB,U+B610-B611,U+B6F4,U+B73B,U+B744,U+B77C-B77D,U+B78C,U+B790,U+B798,U+B79C,U+B7A8,U+B7C9,U+B7EC,U+B7F0,U+B7FC,U+B824-B825,U+B838,U+B85C-B85D,U+B860,U+B864,U+B86D,U+B8CC,U+B8E8,U+B8F0,U+B958,U+B974,U+B978,U+B97C,U+B984-B985,U+B9AC,U+B9B0,U+B9B4,U+B9BC-B9BD,U+B9C1,U+B9C8-B9C9,U+B9CC,U+B9CE,U+B9D0,U+B9DE,U+B9E1,U+B9E4,U+B9FA,U+BA38,U+BA3C,U+BA48,U+BA54,U+BA70,U+BA74,U+BA85,U+BA87,U+BAA8-BAA9,U+BAB0,U+BABB,U+BB34,U+BB38,U+BB3B-BB3C,U+BBC0,U+BBF8,U+BBFC,U+BC00,U+BC14,U+BC16,U+BC18,U+BC1B-BC1D,U+BC29,U+BC30-BC31,U+BC84,U+BC88,U+BC94-BC95,U+BC97,U+BCA0,U+BCC0,U+BCC4,U+BCF4-BCF5,U+BCF8,U+BCFC,U+BD80,U+BD84,U+BD88-BD89,U+BE0C,U+BE44,U+BE5B,U+BE60,U+BE68,U+BFD0,U+C0AC-C0AD,U+C0B0,U+C0B4,U+C0BC,U+C0C1,U+C0C8-C0C9,U+C0DD,U+C11C-C11E,U+C120,U+C124,U+C131,U+C138,U+C13C,U+C140,U+C149,U+C158,U+C18C-C18D,U+C190,U+C1A1,U+C218,U+C21C,U+C22B,U+C27D,U+C2A4,U+C2B5,U+C2B9,U+C2DC-C2DD,U+C2E0,U+C2E4,U+C2EC-C2ED,U+C368,U+C4F0,U+C4F4,U+C4F8,U+C501,U+C529,U+C544,U+C548,U+C54A,U+C54C,U+C554,U+C558-C559,U+C55E,U+C560,U+C571,U+C57C-C57D,U+C591,U+C5B4,U+C5B8,U+C5BC,U+C5C5-C5C8,U+C5D0,U+C5D4,U+C5EC-C5ED,U+C5F0,U+C5F4,U+C601,U+C605,U+C608,U+C624,U+C628,U+C62C,U+C640,U+C644,U+C678,U+C694,U+C6A9,U+C6B0,U+C6B4,U+C6C0-C6C1,U+C6C3,U+C6CC,U+C6D0,U+C6D4,U+C6E8,U+C6F9,U+C704,U+C720-C721,U+C728,U+C73C,U+C740,U+C744,U+C74C,U+C751,U+C758,U+C774-C775,U+C778,U+C77C-C77D,U+C784-C785,U+C787-C788,U+C790-C791,U+C7A0,U+C7A5,U+C7AC-C7AD,U+C7B0,U+C800-C801,U+C804,U+C808,U+C810-C811,U+C815,U+C81C,U+C838,U+C870-C871,U+C874,U+C885,U+C88C,U+C8FC,U+C900,U+C904,U+C911,U+C989,U+C99D,U+C9C0-C9C1,U+C9C4,U+C9C8,U+C9D0-C9D1,U+C9DC,U+C9F8,U+CABD,U+CC0D,U+CC28-CC29,U+CC2C,U+CC38,U+CC3E,U+CC44-CC45,U+CC98,U+CC9C,U+CCA0,U+CCAB,U+CCAD,U+CCB4,U+CCE4,U+CD08,U+CD1D,U+CD2C,U+CD5C,U+CD94,U+CD98,U+CD9C,U+CDA4,U+CDB0,U+CDC4,U+CDE8,U+CE21,U+CE58,U+CE5C,U+CE60,U+CE68-CE69,U+CE74,U+CEA1,U+CF1C,U+CF54,U+CFE0,U+D06C,U+D070,U+D07C,U+D0A4,U+D0C0-D0C1,U+D0C4,U+D0DC-D0DD,U+D130,U+D1A0-D1A1,U+D1B5,U+D22C,U+D2B8-D2B9,U+D2C0,U+D30C,U+D310,U+D328,U+D398,U+D3BC,U+D3C9,U+D3EC,U+D45C,U+D504,U+D53C-D53D,U+D544,U+D558-D559,U+D55C,U+D560,U+D568-D569,U+D56D,U+D574-D575,U+D588-D589,U+D5A5,U+D5C8,U+D5D8,U+D5E4,U+D604,U+D638,U+D640,U+D64D,U+D654-D655,U+D658,U+D65C,U+D669,U+D68C,U+D69F,U+D6A8,U+D6C4,U+D734,U+D750,U+D754,U+D765,U+D76C,U+D788,U+D78C,U+D798}
+@font-face{font-family:Myeongjo;font-weight:400;src:url(/fonts/myeongjo-regular.woff2) format("woff2");font-display:swap;unicode-range:U+AC00-AC01,U+AC04,U+AC08,U+AC10,U+AC12,U+AC14-AC15,U+AC19,U+AC1C,U+AC70,U+AC74,U+AC80,U+AC83,U+AC8C,U+ACA8-ACA9,U+ACAC,U+ACB0,U+ACBC-ACBD,U+ACC1,U+ACC4,U+ACE0,U+ACE8,U+ACF3,U+ACF5,U+ACFC,U+AD00,U+AD11,U+AD50,U+AD6C-AD6D,U+AD74,U+AD8C,U+ADDC,U+ADF8,U+ADFC,U+AE00,U+AE08-AE09,U+AE30,U+AE34,U+AE38,U+AE41,U+AE4C,U+AEBC,U+AED8,U+AF2D,U+AFB8,U+AFBC,U+AFC0,U+AFD4,U+B00C,U+B010,U+B014,U+B01C-B01D,U+B044,U+B04A,U+B05D,U+B07C,U+B098,U+B09C,U+B0A0,U+B0A8-B0A9,U+B0AC,U+B0B4,U+B0B8,U+B0BC,U+B0C5,U+B0C8,U+B108-B109,U+B118,U+B123,U+B137,U+B144,U+B150,U+B178,U+B193,U+B204,U+B208,U+B20C,U+B220,U+B274,U+B290,U+B294,U+B298,U+B2A5,U+B2AC,U+B2C8,U+B2D0,U+B2D9,U+B2E4,U+B2E8,U+B2EB-B2EC,U+B2F4-B2F5,U+B2F9,U+B300,U+B354,U+B358,U+B370,U+B3C4,U+B3CC,U+B3D9,U+B410,U+B418,U+B41C,U+B428-B429,U+B450,U+B454,U+B458,U+B4A4,U+B4DC,U+B4E0,U+B4E4,U+B4F1,U+B514,U+B530,U+B54C,U+B5A0,U+B5A4,U+B5BB,U+B610-B611,U+B6F4,U+B73B,U+B744,U+B77C-B77D,U+B78C,U+B790,U+B798,U+B79C,U+B7A8,U+B7EC,U+B7F0,U+B7FC,U+B824-B825,U+B835,U+B838-B839,U+B85C-B85D,U+B860,U+B864,U+B86C-B86D,U+B8CC,U+B8E8,U+B8F0,U+B958,U+B974,U+B978,U+B97C,U+B984-B985,U+B9AC,U+B9B0,U+B9B4,U+B9BC-B9BD,U+B9BF,U+B9C1,U+B9C8-B9C9,U+B9CC,U+B9CE,U+B9D0,U+B9DE,U+B9E1,U+B9E4,U+B9FA,U+BA38,U+BA3C,U+BA48,U+BA54,U+BA70,U+BA74,U+BA85,U+BA87,U+BAA8-BAA9,U+BAB0,U+BABB,U+BB34,U+BB38,U+BB3B-BB3C,U+BBC0,U+BBF8,U+BBFC,U+BC00,U+BC14,U+BC16,U+BC18,U+BC1B-BC1D,U+BC29,U+BC30-BC31,U+BC84,U+BC88,U+BC94-BC95,U+BC97,U+BCA0,U+BCC0,U+BCC4,U+BCF4-BCF5,U+BCF8,U+BCFC,U+BD80-BD81,U+BD84,U+BD88-BD89,U+BD99,U+BE0C,U+BE14,U+BE44,U+BE48,U+BE5B,U+BE60,U+BE68,U+BFD0,U+C0AC-C0AD,U+C0B0,U+C0B4,U+C0BC,U+C0C1,U+C0C8-C0C9,U+C0DD,U+C11C-C11E,U+C120,U+C124,U+C131,U+C138,U+C13C,U+C140,U+C149,U+C158,U+C18C-C18D,U+C190,U+C1A1,U+C218,U+C21C,U+C22B,U+C26C,U+C27D,U+C2A4,U+C2B5,U+C2B9,U+C2DC-C2DD,U+C2E0,U+C2E4,U+C2EC-C2ED,U+C37C,U+C4F0,U+C4F4,U+C4F8,U+C501,U+C529,U+C544,U+C548,U+C54A,U+C54C,U+C554,U+C558-C559,U+C55E,U+C560,U+C571,U+C574,U+C57C-C57D,U+C591,U+C5B4,U+C5B8,U+C5BC,U+C5C5-C5C8,U+C5D0,U+C5D4,U+C5EC-C5ED,U+C5F0,U+C5F4,U+C601,U+C605-C606,U+C608,U+C624,U+C628,U+C62C,U+C62E,U+C640,U+C644,U+C678,U+C694,U+C6A9,U+C6B0,U+C6B4,U+C6B8,U+C6C0-C6C1,U+C6C3,U+C6CC,U+C6D0,U+C6D4,U+C6E0,U+C6E8,U+C6F9,U+C704,U+C720-C721,U+C728,U+C73C,U+C740,U+C744,U+C74C,U+C751,U+C758,U+C774-C775,U+C778,U+C77C-C77D,U+C783-C785,U+C787-C788,U+C790-C791,U+C7A0,U+C7A5,U+C7AC-C7AD,U+C7B0,U+C800-C801,U+C804,U+C808,U+C810-C811,U+C815,U+C81C,U+C838,U+C84C,U+C870-C871,U+C874,U+C885,U+C88C,U+C8FC,U+C900,U+C904,U+C90D,U+C911,U+C92C,U+C989,U+C99D,U+C9C0-C9C1,U+C9C4,U+C9C8,U+C9D0-C9D1,U+C9DC,U+C9F8,U+CABD,U+CC0D,U+CC28-CC29,U+CC2C,U+CC38,U+CC3E,U+CC44-CC45,U+CC98,U+CC9C,U+CCA0,U+CCAB,U+CCAD,U+CCB4,U+CCD0,U+CCE4,U+CD08,U+CD1D,U+CD2C,U+CD5C,U+CD94,U+CD98,U+CD9C,U+CDA4,U+CDB0,U+CDC4,U+CDE8,U+CE21,U+CE58,U+CE5C,U+CE60,U+CE68,U+CE74,U+CEA1,U+CF13,U+CF1C,U+CF54,U+CFE0,U+D06C,U+D070,U+D07C,U+D0A4,U+D0C0-D0C1,U+D0C4,U+D0D5,U+D0DC-D0DD,U+D130,U+D1A0-D1A1,U+D1B5,U+D22C,U+D2B8-D2B9,U+D2BC,U+D2C0,U+D30C,U+D310,U+D328,U+D398,U+D3BC,U+D3C9,U+D3D0,U+D3EC,U+D3F0,U+D45C,U+D504,U+D53C-D53D,U+D544,U+D558-D559,U+D55C,U+D560,U+D568-D569,U+D56D,U+D574-D575,U+D588-D589,U+D5A5,U+D5C8,U+D5D8,U+D5E4,U+D604,U+D615,U+D638,U+D640,U+D64D,U+D654-D655,U+D658,U+D65C,U+D669,U+D68C,U+D69F,U+D6A8,U+D6C4,U+D734,U+D750,U+D765,U+D76C,U+D788,U+D78C,U+D798}
 @font-face{font-family:Myeongjo;font-weight:400;src:url(/fonts/myeongjo-regular-latin.woff2) format("woff2");font-display:swap;unicode-range:U+20-7E,U+A0,U+B7,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026}
-@font-face{font-family:Myeongjo;font-weight:700;src:url(/fonts/myeongjo-bold.woff2) format("woff2");font-display:swap;unicode-range:U+AC00-AC01,U+AC04,U+AC08,U+AC10,U+AC12,U+AC15,U+AC19,U+AC1C,U+AC70,U+AC74,U+AC78,U+AC80,U+AC83,U+AC8C,U+ACA8-ACA9,U+ACAC,U+ACB0,U+ACBD,U+ACC4,U+ACE0,U+ACE8,U+ACF3,U+ACF5,U+ACFC,U+AD00,U+AD11,U+AD50,U+AD6C-AD6D,U+AD74,U+AD8C,U+ADDC,U+ADF8,U+ADFC,U+AE00,U+AE08-AE09,U+AE30,U+AE34,U+AE38,U+AE41,U+AE4C,U+AEBC,U+AED8,U+AF2D,U+AFB8,U+AFBC,U+AFC0,U+AFD4,U+B00C,U+B010,U+B014,U+B01C-B01D,U+B044,U+B04A,U+B05D,U+B07C,U+B098,U+B09C,U+B0A0,U+B0A8-B0A9,U+B0AC,U+B0B4,U+B0B8,U+B0BC,U+B0C5,U+B0C8,U+B108-B109,U+B118,U+B123-B124,U+B137,U+B144,U+B150,U+B193,U+B204,U+B208,U+B20C,U+B274,U+B290,U+B294,U+B298,U+B2A5,U+B2C8,U+B2D0,U+B2D9,U+B2E4,U+B2E8,U+B2EB-B2EC,U+B2F4-B2F5,U+B2F9,U+B300,U+B354,U+B370,U+B3C4,U+B3CC,U+B3D9,U+B410,U+B418,U+B41C,U+B428-B429,U+B450,U+B454,U+B458,U+B4A4,U+B4DC,U+B4E0,U+B4E4,U+B4F1,U+B514,U+B530,U+B54C,U+B5A0,U+B5A4,U+B5BB,U+B610-B611,U+B6F4,U+B73B,U+B744,U+B77C-B77D,U+B78C,U+B790,U+B798,U+B79C,U+B7A8,U+B7C9,U+B7EC,U+B7F0,U+B7FC,U+B824-B825,U+B838,U+B85C-B85D,U+B860,U+B864,U+B86D,U+B8CC,U+B8E8,U+B8F0,U+B958,U+B974,U+B978,U+B97C,U+B984-B985,U+B9AC,U+B9B0,U+B9B4,U+B9BC-B9BD,U+B9C1,U+B9C8-B9C9,U+B9CC,U+B9CE,U+B9D0,U+B9DE,U+B9E1,U+B9E4,U+B9FA,U+BA38,U+BA3C,U+BA48,U+BA54,U+BA70,U+BA74,U+BA85,U+BA87,U+BAA8-BAA9,U+BAB0,U+BABB,U+BB34,U+BB38,U+BB3B-BB3C,U+BBC0,U+BBF8,U+BBFC,U+BC00,U+BC14,U+BC16,U+BC18,U+BC1B-BC1D,U+BC29,U+BC30-BC31,U+BC84,U+BC88,U+BC94-BC95,U+BC97,U+BCA0,U+BCC0,U+BCC4,U+BCF4-BCF5,U+BCF8,U+BCFC,U+BD80,U+BD84,U+BD88-BD89,U+BE0C,U+BE44,U+BE5B,U+BE60,U+BE68,U+BFD0,U+C0AC-C0AD,U+C0B0,U+C0B4,U+C0BC,U+C0C1,U+C0C8-C0C9,U+C0DD,U+C11C-C11E,U+C120,U+C124,U+C131,U+C138,U+C13C,U+C140,U+C149,U+C158,U+C18C-C18D,U+C190,U+C1A1,U+C218,U+C21C,U+C22B,U+C27D,U+C2A4,U+C2B5,U+C2B9,U+C2DC-C2DD,U+C2E0,U+C2E4,U+C2EC-C2ED,U+C368,U+C4F0,U+C4F4,U+C4F8,U+C501,U+C529,U+C544,U+C548,U+C54A,U+C54C,U+C554,U+C558-C559,U+C55E,U+C560,U+C571,U+C57C-C57D,U+C591,U+C5B4,U+C5B8,U+C5BC,U+C5C5-C5C8,U+C5D0,U+C5D4,U+C5EC-C5ED,U+C5F0,U+C5F4,U+C601,U+C605,U+C608,U+C624,U+C628,U+C62C,U+C640,U+C644,U+C678,U+C694,U+C6A9,U+C6B0,U+C6B4,U+C6C0-C6C1,U+C6C3,U+C6CC,U+C6D0,U+C6D4,U+C6E8,U+C6F9,U+C704,U+C720-C721,U+C728,U+C73C,U+C740,U+C744,U+C74C,U+C751,U+C758,U+C774-C775,U+C778,U+C77C-C77D,U+C784-C785,U+C787-C788,U+C790-C791,U+C7A0,U+C7A5,U+C7AC-C7AD,U+C7B0,U+C800-C801,U+C804,U+C808,U+C810-C811,U+C815,U+C81C,U+C838,U+C870-C871,U+C874,U+C885,U+C88C,U+C8FC,U+C900,U+C904,U+C911,U+C989,U+C99D,U+C9C0-C9C1,U+C9C4,U+C9C8,U+C9D0-C9D1,U+C9DC,U+C9F8,U+CABD,U+CC0D,U+CC28-CC29,U+CC2C,U+CC38,U+CC3E,U+CC44-CC45,U+CC98,U+CC9C,U+CCA0,U+CCAB,U+CCAD,U+CCB4,U+CCE4,U+CD08,U+CD1D,U+CD2C,U+CD5C,U+CD94,U+CD98,U+CD9C,U+CDA4,U+CDB0,U+CDC4,U+CDE8,U+CE21,U+CE58,U+CE5C,U+CE60,U+CE68-CE69,U+CE74,U+CEA1,U+CF1C,U+CF54,U+CFE0,U+D06C,U+D070,U+D07C,U+D0A4,U+D0C0-D0C1,U+D0C4,U+D0DC-D0DD,U+D130,U+D1A0-D1A1,U+D1B5,U+D22C,U+D2B8-D2B9,U+D2C0,U+D30C,U+D310,U+D328,U+D398,U+D3BC,U+D3C9,U+D3EC,U+D45C,U+D504,U+D53C-D53D,U+D544,U+D558-D559,U+D55C,U+D560,U+D568-D569,U+D56D,U+D574-D575,U+D588-D589,U+D5A5,U+D5C8,U+D5D8,U+D5E4,U+D604,U+D638,U+D640,U+D64D,U+D654-D655,U+D658,U+D65C,U+D669,U+D68C,U+D69F,U+D6A8,U+D6C4,U+D734,U+D750,U+D754,U+D765,U+D76C,U+D788,U+D78C,U+D798}
+@font-face{font-family:Myeongjo;font-weight:700;src:url(/fonts/myeongjo-bold.woff2) format("woff2");font-display:swap;unicode-range:U+AC00-AC01,U+AC04,U+AC08,U+AC10,U+AC12,U+AC14-AC15,U+AC19,U+AC1C,U+AC70,U+AC74,U+AC80,U+AC83,U+AC8C,U+ACA8-ACA9,U+ACAC,U+ACB0,U+ACBC-ACBD,U+ACC1,U+ACC4,U+ACE0,U+ACE8,U+ACF3,U+ACF5,U+ACFC,U+AD00,U+AD11,U+AD50,U+AD6C-AD6D,U+AD74,U+AD8C,U+ADDC,U+ADF8,U+ADFC,U+AE00,U+AE08-AE09,U+AE30,U+AE34,U+AE38,U+AE41,U+AE4C,U+AEBC,U+AED8,U+AF2D,U+AFB8,U+AFBC,U+AFC0,U+AFD4,U+B00C,U+B010,U+B014,U+B01C-B01D,U+B044,U+B04A,U+B05D,U+B07C,U+B098,U+B09C,U+B0A0,U+B0A8-B0A9,U+B0AC,U+B0B4,U+B0B8,U+B0BC,U+B0C5,U+B0C8,U+B108-B109,U+B118,U+B123,U+B137,U+B144,U+B150,U+B178,U+B193,U+B204,U+B208,U+B20C,U+B220,U+B274,U+B290,U+B294,U+B298,U+B2A5,U+B2AC,U+B2C8,U+B2D0,U+B2D9,U+B2E4,U+B2E8,U+B2EB-B2EC,U+B2F4-B2F5,U+B2F9,U+B300,U+B354,U+B358,U+B370,U+B3C4,U+B3CC,U+B3D9,U+B410,U+B418,U+B41C,U+B428-B429,U+B450,U+B454,U+B458,U+B4A4,U+B4DC,U+B4E0,U+B4E4,U+B4F1,U+B514,U+B530,U+B54C,U+B5A0,U+B5A4,U+B5BB,U+B610-B611,U+B6F4,U+B73B,U+B744,U+B77C-B77D,U+B78C,U+B790,U+B798,U+B79C,U+B7A8,U+B7EC,U+B7F0,U+B7FC,U+B824-B825,U+B835,U+B838-B839,U+B85C-B85D,U+B860,U+B864,U+B86C-B86D,U+B8CC,U+B8E8,U+B8F0,U+B958,U+B974,U+B978,U+B97C,U+B984-B985,U+B9AC,U+B9B0,U+B9B4,U+B9BC-B9BD,U+B9BF,U+B9C1,U+B9C8-B9C9,U+B9CC,U+B9CE,U+B9D0,U+B9DE,U+B9E1,U+B9E4,U+B9FA,U+BA38,U+BA3C,U+BA48,U+BA54,U+BA70,U+BA74,U+BA85,U+BA87,U+BAA8-BAA9,U+BAB0,U+BABB,U+BB34,U+BB38,U+BB3B-BB3C,U+BBC0,U+BBF8,U+BBFC,U+BC00,U+BC14,U+BC16,U+BC18,U+BC1B-BC1D,U+BC29,U+BC30-BC31,U+BC84,U+BC88,U+BC94-BC95,U+BC97,U+BCA0,U+BCC0,U+BCC4,U+BCF4-BCF5,U+BCF8,U+BCFC,U+BD80-BD81,U+BD84,U+BD88-BD89,U+BD99,U+BE0C,U+BE14,U+BE44,U+BE48,U+BE5B,U+BE60,U+BE68,U+BFD0,U+C0AC-C0AD,U+C0B0,U+C0B4,U+C0BC,U+C0C1,U+C0C8-C0C9,U+C0DD,U+C11C-C11E,U+C120,U+C124,U+C131,U+C138,U+C13C,U+C140,U+C149,U+C158,U+C18C-C18D,U+C190,U+C1A1,U+C218,U+C21C,U+C22B,U+C26C,U+C27D,U+C2A4,U+C2B5,U+C2B9,U+C2DC-C2DD,U+C2E0,U+C2E4,U+C2EC-C2ED,U+C37C,U+C4F0,U+C4F4,U+C4F8,U+C501,U+C529,U+C544,U+C548,U+C54A,U+C54C,U+C554,U+C558-C559,U+C55E,U+C560,U+C571,U+C574,U+C57C-C57D,U+C591,U+C5B4,U+C5B8,U+C5BC,U+C5C5-C5C8,U+C5D0,U+C5D4,U+C5EC-C5ED,U+C5F0,U+C5F4,U+C601,U+C605-C606,U+C608,U+C624,U+C628,U+C62C,U+C62E,U+C640,U+C644,U+C678,U+C694,U+C6A9,U+C6B0,U+C6B4,U+C6B8,U+C6C0-C6C1,U+C6C3,U+C6CC,U+C6D0,U+C6D4,U+C6E0,U+C6E8,U+C6F9,U+C704,U+C720-C721,U+C728,U+C73C,U+C740,U+C744,U+C74C,U+C751,U+C758,U+C774-C775,U+C778,U+C77C-C77D,U+C783-C785,U+C787-C788,U+C790-C791,U+C7A0,U+C7A5,U+C7AC-C7AD,U+C7B0,U+C800-C801,U+C804,U+C808,U+C810-C811,U+C815,U+C81C,U+C838,U+C84C,U+C870-C871,U+C874,U+C885,U+C88C,U+C8FC,U+C900,U+C904,U+C90D,U+C911,U+C92C,U+C989,U+C99D,U+C9C0-C9C1,U+C9C4,U+C9C8,U+C9D0-C9D1,U+C9DC,U+C9F8,U+CABD,U+CC0D,U+CC28-CC29,U+CC2C,U+CC38,U+CC3E,U+CC44-CC45,U+CC98,U+CC9C,U+CCA0,U+CCAB,U+CCAD,U+CCB4,U+CCD0,U+CCE4,U+CD08,U+CD1D,U+CD2C,U+CD5C,U+CD94,U+CD98,U+CD9C,U+CDA4,U+CDB0,U+CDC4,U+CDE8,U+CE21,U+CE58,U+CE5C,U+CE60,U+CE68,U+CE74,U+CEA1,U+CF13,U+CF1C,U+CF54,U+CFE0,U+D06C,U+D070,U+D07C,U+D0A4,U+D0C0-D0C1,U+D0C4,U+D0D5,U+D0DC-D0DD,U+D130,U+D1A0-D1A1,U+D1B5,U+D22C,U+D2B8-D2B9,U+D2BC,U+D2C0,U+D30C,U+D310,U+D328,U+D398,U+D3BC,U+D3C9,U+D3D0,U+D3EC,U+D3F0,U+D45C,U+D504,U+D53C-D53D,U+D544,U+D558-D559,U+D55C,U+D560,U+D568-D569,U+D56D,U+D574-D575,U+D588-D589,U+D5A5,U+D5C8,U+D5D8,U+D5E4,U+D604,U+D615,U+D638,U+D640,U+D64D,U+D654-D655,U+D658,U+D65C,U+D669,U+D68C,U+D69F,U+D6A8,U+D6C4,U+D734,U+D750,U+D765,U+D76C,U+D788,U+D78C,U+D798}
 @font-face{font-family:Myeongjo;font-weight:700;src:url(/fonts/myeongjo-bold-latin.woff2) format("woff2");font-display:swap;unicode-range:U+20-7E,U+A0,U+B7,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026}
 @font-face{font-family:MyeongjoAll;src:url(/fonts/myeongjo-full.woff2) format("woff2");font-display:swap;unicode-range:U+AC00-D7A3}
-/* 공통: 관리자 화면은 .day(밝은 화면), 참여자 화면은 night.css의 .night 아래에만 규칙을 둔다. */
+/* 공통: 관리자 화면은 .day, 참여자 화면은 night.css의 .night 아래에만 규칙을 둔다. */
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;--blue:#1649cf;--font:Myeongjo,MyeongjoAll,"Nanum Myeongjo",AppleMyungjo,Batang,serif;scroll-padding-top:28px;-webkit-text-size-adjust:100%}
-body{margin:0;color:#101f39;font-family:var(--font);letter-spacing:-.02em;word-break:keep-all}
+html{scroll-behavior:smooth;--blue:#a9c1f5;--fill:#3f62c8;--font:Myeongjo,MyeongjoAll,"Nanum Myeongjo",AppleMyungjo,Batang,serif;scroll-padding-top:28px;-webkit-text-size-adjust:100%}
+body{margin:0;background:#131c2e;color:#ede6d8;font-family:var(--font);letter-spacing:-.02em;word-break:keep-all}
 body:has(dialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+html:has(.day){background:#131c2e;color-scheme:dark}
 .day{
-button,input,textarea{font:inherit;letter-spacing:inherit}
+button,input,textarea,select{font:inherit;letter-spacing:inherit;color:inherit}
+input:not([type=checkbox]),textarea{background:#1c2740}
 button,a{cursor:pointer;color:inherit;text-decoration:none}
 button,.outline,.actions,b,summary,.top{display:flex;align-items:center;gap:9px}
-button,.outline{background:white;border:0;border-radius:10px;justify-content:center;font-weight:700;padding:0 20px;min-height:48px}
-button:hover,.outline:hover{filter:brightness(.96)}
+button,.outline{background:#1c2740;border:0;border-radius:10px;justify-content:center;font-weight:700;padding:0 20px;min-height:48px}
+button:hover,.outline:hover{filter:brightness(1.15)}
 .wrap{width:min(1160px,88%);margin:auto}
 svg{color:var(--blue)}
-.outline{border:1px solid #cad4e4}
+.outline{border:1px solid #4a5877}
 .outline svg,summary svg{color:inherit}
 h1{font-size:clamp(3rem,5vw,4.65rem);line-height:1.2;letter-spacing:-.065em;margin:23px 0;font-weight:700}
 .actions{gap:12px}
 .primary,.outline{height:56px;padding:0 26px;font-size:1.06rem}
-.primary{background:var(--blue);color:white}
+.primary{background:var(--fill);color:white}
 .primary svg{color:white}
 h2{margin:0;font-size:1.85rem;letter-spacing:-.055em}
 h3{font-size:1.33rem;letter-spacing:-.045em}
-p{color:#3f4d62;line-height:1.85;font-size:1.08rem}
+p{color:#cbc7be;line-height:1.85;font-size:1.08rem}
 b{font-size:1.16rem}
-small{font-size:1.35rem;color:#182945;margin-left:6px}
+small{font-size:1.35rem;color:#ede6d8;margin-left:6px}
 dialog .primary{width:100%}
-details{border-bottom:1px solid #dde4ee}
+details{border-bottom:1px solid #34405a}
 summary{justify-content:space-between;cursor:pointer;list-style:none;padding:20px 0;font-weight:600}
 summary::-webkit-details-marker{display:none}
-details[open] svg{transform:rotate(180deg)}
+details[open]>summary svg{transform:rotate(180deg)}
 details p{margin-top:0;font-size:1rem}
 .top{justify-content:space-between}
 .top button{background:none;padding:0;font-size:.9rem}
-dialog{border:none;color:inherit;border-radius:18px;padding:26px;width:min(490px,92vw);max-height:88dvh}
-dialog::backdrop{background:#08163388}
+dialog{border:1px solid #3a4866;background:#1c2740;color:inherit;border-radius:18px;padding:26px;width:min(490px,92vw);max-height:88dvh}
+dialog::backdrop{background:#0a1120cc}
 dialog h2{font-size:1.45rem}
 dialog p{font-size:1rem}
 dialog .primary{margin-top:16px}
-dialog input:not([type=checkbox]),textarea{width:100%;padding:13px;border-radius:8px;border:1px solid #cbd4e1;margin-top:8px}
+dialog input:not([type=checkbox]),textarea{width:100%;padding:13px;border-radius:8px;border:1px solid #4a5877;margin-top:8px}
 textarea{height:80px}
 label{display:block;margin-top:16px}
 input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;accent-color:var(--blue)}
@@ -55,41 +57,41 @@ dialog input{min-width:0}
 dialog .actions button{padding:0 10px;font-size:.93rem}
 dialog{overscroll-behavior:contain}
 dialog button:disabled{cursor:not-allowed}
-dialog ul{padding-left:1.2em;color:#3f4d62;line-height:1.8;font-size:1.05rem}
+dialog ul{padding-left:1.2em;color:#cbc7be;line-height:1.8;font-size:1.05rem}
 li+li{margin-top:5px}
 .top button{min-height:44px;min-width:44px}
 .wide{width:100%;margin-top:14px}
 .fine a,dialog p a{color:var(--blue);text-decoration:underline}
 .otp{letter-spacing:.3em;font-variant-numeric:tabular-nums}
-select{width:100%;padding:13px;border-radius:8px;border:1px solid #cbd4e1;margin-top:8px;font:inherit;background:white;color:inherit}
+select{width:100%;padding:13px;border-radius:8px;border:1px solid #4a5877;margin-top:8px;font:inherit;background:#1c2740;color:inherit}
 :focus-visible{outline:3px solid #7ea2ff;outline-offset:2px}
-button.primary:disabled{opacity:1;background:#5b6b86}
+button.primary:disabled{opacity:1;background:#4a5877}
 .admin{padding:28px 0 70px}
 .admin h1{font-size:1.8rem;margin:0}
-.admin section{margin-top:40px;border-top:1px solid #dde4ee;padding-top:26px}
+.admin section{margin-top:40px;border-top:1px solid #34405a;padding-top:26px}
 .admin h2{font-size:1.25rem;margin-bottom:14px}
-.admin input,.admin textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #cbd4e1;margin-top:6px}
+.admin input,.admin textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #4a5877;margin-top:6px}
 .admin .editor{height:340px;letter-spacing:0;line-height:1.6}
 .admin.login{max-width:380px}
 .admin.login .primary{width:100%;margin-top:20px}
 .admin .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;border:0;padding:0;margin-top:22px}
-.tiles div{border:1px solid #dae2ed;border-radius:12px;padding:15px 17px}
-.tiles small{display:block;margin:0 0 5px;font-size:.95rem;color:#3f4d64}
+.tiles div{border:1px solid #3a4866;border-radius:12px;padding:15px 17px}
+.tiles small{display:block;margin:0 0 5px;font-size:.95rem;color:#cbc7be}
 .tiles b{font-size:1.3rem}
-.scroll{overflow:auto;max-height:380px;border:1px solid #dde4ee;border-radius:10px}
+.scroll{overflow:auto;max-height:380px;border:1px solid #34405a;border-radius:10px}
 .admin table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
-.admin th,.admin td{text-align:left;padding:10px 13px;border-bottom:1px solid #edf1f6;white-space:nowrap}
-.admin th{position:sticky;top:0;background:#f5f8fc}
-.checks{list-style:none;padding:0;color:#9a3412}
-.checks .ok{color:#3f4d62}
-.toast:not(:empty){background:#edf4ff;border-radius:8px;padding:12px 14px}
+.admin th,.admin td{text-align:left;padding:10px 13px;border-bottom:1px solid #2a3650;white-space:nowrap}
+.admin th{position:sticky;top:0;background:#1c2740}
+.checks{list-style:none;padding:0;color:#ffb08f}
+.checks .ok{color:#cbc7be}
+.toast:not(:empty){background:#2a3a63;border-radius:8px;padding:12px 14px}
 @media(max-width:350px){.actions>*{padding:0 10px;font-size:.9rem}}
 .admin .top .outline{padding:0 18px}
-progress{appearance:none;border:0;border-radius:9px;overflow:hidden;background:#dfe8f6}
-progress::-webkit-progress-bar{background:#dfe8f6}
-progress::-webkit-progress-value{background:var(--blue);border-radius:9px}
-progress::-moz-progress-bar{background:var(--blue);border-radius:9px}
-select{appearance:none;padding-right:38px;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%231649cf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 12px center no-repeat}
+progress{appearance:none;border:0;border-radius:9px;overflow:hidden;background:#34405a}
+progress::-webkit-progress-bar{background:#34405a}
+progress::-webkit-progress-value{background:var(--fill);border-radius:9px}
+progress::-moz-progress-bar{background:var(--fill);border-radius:9px}
+select{appearance:none;padding-right:38px;background:#1c2740 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%23a9c1f5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 12px center no-repeat}
 .admin .tiles{grid-template-columns:repeat(5,1fr)}
 @media(max-width:740px){.admin .tiles{grid-template-columns:1fr 1fr}}
 .checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:8px 24px;margin:0}
@@ -101,7 +103,7 @@ select{appearance:none;padding-right:38px;background:white url("data:image/svg+x
 .fields>button,.fields>label input,.pick{height:50px}
 .admin .fields input{margin-top:6px}
 @media(max-width:740px){.fields{grid-template-columns:1fr 1fr}.fields .field,.fields>button{grid-column:1/-1}}
-.pick{width:100%;justify-content:space-between;margin-top:6px;padding:0 13px;border:1px solid #cbd4e1;border-radius:8px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pick{width:100%;justify-content:space-between;margin-top:6px;padding:0 13px;border:1px solid #4a5877;border-radius:8px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pick i,.days i{font-style:normal}
 .pick:hover{border-color:var(--blue);filter:none}
 .admin dialog h2{margin:0;font-size:1.3rem}
@@ -112,12 +114,12 @@ select{appearance:none;padding-right:38px;background:white url("data:image/svg+x
 .month{display:flex;align-items:center;justify-content:space-between;margin:6px 0 4px}
 .month button{width:44px;padding:0;color:var(--blue)}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-variant-numeric:tabular-nums}
-.days i{font-size:.95rem;color:#3f4d64;padding:6px 0}
+.days i{font-size:.95rem;color:#cbc7be;padding:6px 0}
 .days button{min-height:44px;padding:0;font-weight:500}
-.days button:hover{background:#edf4ff;filter:none}
+.days button:hover{background:#2a3a63;filter:none}
 .days [aria-current]{color:var(--blue);font-weight:700;box-shadow:inset 0 0 0 1px #a9c1f5}
-.days [aria-pressed=true],.days [aria-pressed=true]:hover{background:var(--blue);color:white;font-weight:700}
-.clock{display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;margin-top:12px;border-top:1px solid #e1e9f4;padding-top:14px}
+.days [aria-pressed=true],.days [aria-pressed=true]:hover{background:var(--fill);color:white;font-weight:700}
+.clock{display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;margin-top:12px;border-top:1px solid #34405a;padding-top:14px}
 .clock select{margin:0;height:48px;padding:0 30px 0 12px;background-position:right 9px center}
 .clock .outline{height:48px;padding:0 11px;font-size:.92rem;font-variant-numeric:tabular-nums}
 @media(max-width:380px){.clock{grid-template-columns:1fr 1fr}}
@@ -125,3 +127,6 @@ select{appearance:none;padding-right:38px;background:white url("data:image/svg+x
 .admin details+.primary{margin-top:14px}
 .calendar>.outline{width:100%;justify-content:center;margin-top:12px}
 }
+.admin .tiles+.actions{margin-top:16px}
+.admin section>.actions{flex-wrap:wrap}
+.admin section>.actions button{white-space:nowrap}

@@ -1,6 +1,7 @@
 type Env = Cloudflare.Env
 export const MINUTE = 60_000
-export const DAY = 86_400_000
+export const HOUR = 60 * MINUTE
+export const DAY = 24 * HOUR
 const encoder = new TextEncoder()
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), v => v.toString(16).padStart(2, '0')).join('')
 
@@ -58,15 +59,15 @@ export function text(value: unknown) {
 export function clientIp(req: Request) {
   return req.headers.get('cf-connecting-ip') || 'unknown'
 }
-/** 고정 구간 요청 제한. 식별자는 HMAC으로 바꿔 저장한다. */
-export async function allow(env: Env, key: string, max: number, ms: number) {
-  const now = Date.now()
+/** 고정 구간 요청 제한. 식별자는 HMAC으로 바꿔 저장한다. rough를 켜면 만료 시각을 정각에 맞춰 요청한 시각을 알 수 없게 한다. */
+export async function allow(env: Env, key: string, max: number, ms: number, rough = false) {
+  const now = Date.now(), until = rough ? (Math.floor(now / ms) + 1) * ms : now + ms
   const hits = await env.DB.prepare(
     `INSERT INTO request_limits(bucket,hits,expires) VALUES(?1,1,?2)
      ON CONFLICT(bucket) DO UPDATE SET
        hits=CASE WHEN expires<=?3 THEN 1 ELSE hits+1 END,
        expires=CASE WHEN expires<=?3 THEN ?2 ELSE expires END
      RETURNING hits`,
-  ).bind(await digest(env.AUTH_SECRET!, 'limit:' + key), now + ms, now).first<number>('hits')
+  ).bind(await digest(env.AUTH_SECRET!, 'limit:' + key), until, now).first<number>('hits')
   return !!hits && hits <= max
 }
