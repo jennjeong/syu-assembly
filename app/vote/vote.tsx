@@ -3,13 +3,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { TICKET, clean } from '@/lib/code'
 import type { Doc } from '@/lib/docs'
 import type { PollStatus, VoteStatus } from '@/lib/vote'
-import { ASSEMBLY, CHOICE, CHOICES, LIVE_NOTE, HOST, POLL, sum, type Choice, type Poll } from '@/lib/site'
+import { ASSEMBLY, CHOICE, CHOICES, LIVE_NOTE, HOST, POLL, type Choice, type Poll } from '@/lib/site'
 import { ApiError, api, errorText } from '../api'
 import { Document, agenda } from '../document'
 import { Ground } from '../ground'
 import { useLive } from '../live'
 import { Brand, Stamp, Tag } from '../mark'
-import { Tally } from '../tally'
+import { Count } from '../tally'
 import { getAgreed, getTicket, setAgreed, setTicket } from '../ticket'
 import { time } from '../time'
 import { locate } from './locate'
@@ -56,6 +56,7 @@ export function Vote({ initial, docs, privacy }: { initial: VoteStatus; docs: Re
       if (e instanceof ApiError && e.status) { await refresh().catch(() => {}); await check(mine!).catch(() => {}) }
     } finally { setBusy('') }
   }
+  const shownPolls = polls.filter(p => p.phase === 'open' || p.phase === 'closed')
   const over = polls.every(p => p.phase === 'closed'), idle = polls.every(p => p.phase === 'setup')
   // 고르던 의안이 있으면 그 의안을, 없으면 열린 의안 가운데 아직 투표하지 않은 첫 의안을 보여 준다.
   const waiting = polls.filter(p => p.phase === 'open' && !voted.includes(p.id)), now = waiting.find(p => p.id === pick?.poll) ?? waiting[0]
@@ -80,7 +81,7 @@ export function Vote({ initial, docs, privacy }: { initial: VoteStatus; docs: Re
         <p className="soft">{HOST}<br />학생총회 {ASSEMBLY.when}, {ASSEMBLY.place}</p>
       </div>
       <section className="paper" ref={paper}>
-        {over ? <><h2>투표 결과</h2><p>모든 의안의 투표가 끝났습니다.</p>{polls.map(p => <div className="result" key={p.id}><h3>{POLL[p.id]}</h3><p>{sum(p).toLocaleString('ko-KR')}명 참여</p><Tally votes={p} /></div>)}</>
+        {over ? <><h2>투표 결과</h2><p>모든 의안의 투표가 끝났습니다.</p>{polls.map(p => <Count key={p.id} poll={p} goal={status.goal} />)}</>
           : done ? <div className="over"><Stamp /><h2>투표를 마쳤습니다</h2>
             <p>{POLL[done]}에 투표했습니다. 선택한 내용은 투표권과 연결해 저장하지 않아 다시 보거나 바꿀 수 없습니다.</p>
             {now ? <button className="go" onClick={() => { setDone(null); setMsg('') }}>{POLL[now.id]} 투표하기</button> : <>{list}<p className="fine">{polls.every(p => voted.includes(p.id) || p.phase === 'closed') ? '모든 의안에 투표했습니다. 이 화면은 닫아도 됩니다.' : '다음 의안의 투표가 시작되면 이 화면에 버튼이 나타납니다.'}</p></>}</div>
@@ -91,7 +92,7 @@ export function Vote({ initial, docs, privacy }: { initial: VoteStatus; docs: Re
             <button className="go">투표권 불러오기</button></form>
           : !now ? <>{polls.every(p => voted.includes(p.id) || p.phase === 'closed') ? <><h2>참여할 투표가 없습니다</h2><p>열린 의안에 모두 투표했거나 투표가 끝났습니다.</p></> : <><h2>{polls.some(p => p.phase === 'paused' && !voted.includes(p.id)) ? '투표를 잠시 멈췄습니다' : '투표 시작을 기다리고 있습니다'}</h2><p>투표권을 확인했습니다. 투표가 시작되면 이 화면이 자동으로 바뀝니다.</p></>}{list}</>
           : <>
-            <div className="step two-steps"><Tag>2단계 중 {step}단계</Tag><div aria-hidden="true">{[1, 2].map(i => <i key={i} data-on={i <= step || undefined} />)}</div></div>
+            <p className="step">2단계 중 {step}단계</p>
             {pick ? <form key="code" className="confirm" onSubmit={e => { e.preventDefault(); submit(String(new FormData(e.currentTarget).get('venue'))) }}>
               <h2>이대로 투표할까요?</h2>
               <div className="ballot picked"><div><span><b>{CHOICE[pick.choice]}</b>{item && <small>{item[pick.choice]}</small>}</span><i><Stamp /></i></div></div>
@@ -119,6 +120,6 @@ export function Vote({ initial, docs, privacy }: { initial: VoteStatus; docs: Re
         <div role="status">{msg}</div>
       </section>
     </main>
-    {!over && polls.filter(p => p.phase === 'open' || p.phase === 'closed').map(p => <section className="count small" key={p.id}><Tag>{POLL[p.id]}{p.phase === 'closed' && ' 결과'}</Tag><h2>{p.phase === 'closed' ? '모두' : '지금까지'} {sum(p).toLocaleString('ko-KR')}명이 투표했습니다</h2><Tally votes={p} /></section>)}
+    {!over && shownPolls.length > 0 && <section className="count small"><h2>투표 현황</h2><p className="soft">표가 들어오면 숫자가 바로 바뀝니다.</p>{shownPolls.map(p => <Count key={p.id} poll={p} goal={status.goal} />)}</section>}
   </div>
 }

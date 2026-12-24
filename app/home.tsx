@@ -1,16 +1,17 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import type { Doc } from '@/lib/docs'
 import type { VoteStatus } from '@/lib/vote'
-import { ASSEMBLY, CHOICE, CHOICES, LIVE_NOTE, OPERATOR, HOST, POLL, percent, sum, type Poll } from '@/lib/site'
+import { ASSEMBLY, CHOICE, CHOICES, OPERATOR, HOST, POLL, type Poll } from '@/lib/site'
 import { api } from './api'
 import { Document, agenda, effective } from './document'
 import { Ground } from './ground'
 import { useLive } from './live'
-import { Brand, Tag, Turn } from './mark'
+import { Brand, Turn } from './mark'
 import { useReveal } from './reveal'
-import { Tally } from './tally'
+import { Schedule } from './schedule'
+import { Count } from './tally'
 import { time } from './time'
 
 type Modal = '' | '공유하기' | '개인정보 처리방침'
@@ -23,21 +24,27 @@ const steps = [
   ['현장 코드 입력', '총회 현장 화면에 나온 숫자를 입력합니다. 이때 휴대전화 위치도 확인해, 선교70주년기념관에서 1km 안에 있어야 투표할 수 있습니다.', '5자리', '1분마다 새 코드로 바뀜'],
   ['투표 확정', '확정한 뒤에는 바꾸거나 취소할 수 없습니다. 의안이 여러 개면 같은 투표권으로 의안마다 투표합니다.', '즉시', '고른 항목의 합계에 반영'],
 ]
-const faq = [
-  ['탄핵소추 규탄 안건에서 찬성은 탄핵에 찬성한다는 뜻인가요?', '아닙니다. 이 안건의 찬성은 탄핵소추를 규탄하는 입장을 내는 데 찬성한다는 뜻이고, 반대는 그 입장을 내는 데 반대한다는 뜻입니다.'],
-  ['기권하면 어떻게 되나요?', '기권은 찬성이나 반대에 넣지 않고 따로 셉니다. 투표한 것으로 처리되어 나중에 찬성이나 반대로 바꿀 수 없습니다.'],
-  ['안건은 어떻게 가결되나요?', `${ASSEMBLY.rule} 이 화면의 비율은 기권을 포함해 투표한 사람 전체를 기준으로 계산한 값입니다. 탄핵소추 규탄 안건이 가결되면 총회 직후 성명을 발표합니다.`],
-  ['총회에 입장할 때 무엇이 필요한가요?', '두 가지를 함께 제시해야 합니다. 하나는 유효한 사진 부착 신분증입니다. 다른 하나는 2026년 12월 1일 이후 발급된 재학증명서 1부, 또는 본인이 SU-WINGS에 접속해 성명과 학적상태(‘재학’)가 함께 보이는 실시간 조회 화면입니다. 캡처하거나 촬영한 화면은 인정하지 않습니다.'],
-  ['학생총회 제1호 의안은 무엇인가요?', '소집 절차 확인, 한시적 심의·의결 권한 부여, 임시 운영 기준 채택 여부를 묻는 의안입니다. 최종 채택 여부는 학생총회에서 회원들의 표결로 결정합니다. 이 사이트에서 탄핵소추 규탄 안건과 따로 투표합니다.'],
-  ['현장에 가지 않아도 투표할 수 있나요?', '할 수 없습니다. 투표권을 총회 입구에서만 나눠 줍니다. 투표할 때는 현장 화면에 나오는 5자리 코드를 입력해야 하고, 휴대전화 위치가 선교70주년기념관에서 1km 안이어야 합니다. 코드는 1분마다 바뀝니다.'],
-  ['투표권이 사라졌어요.', '투표권은 QR을 찍은 브라우저에 저장됩니다. 카카오톡이 아니라 그때 쓴 Safari나 Chrome에서 열어 보세요. 그래도 없으면 투표 화면에서 복구 코드를 입력해 주세요. 누가 받았는지 저장하지 않으므로 복구 코드까지 잃어버리면 다시 발급할 수 없습니다.'],
-  ['현장 코드가 맞지 않다고 나와요.', '코드가 그사이 바뀌었을 수 있습니다. 화면에 지금 나온 코드를 다시 입력해 주세요. 고른 선택은 그대로 남아 있습니다.'],
-  ['위치가 확인되지 않아요.', '휴대전화의 위치 기능과 와이파이를 켜고, 브라우저의 위치 권한에서 ‘허용’과 ‘정확한 위치’를 선택해 주세요. VPN과 위치를 바꾸는 앱은 꺼 주세요. 카카오톡이나 인스타그램에서 열었다면 Safari나 Chrome에서 다시 열어 주세요.'],
-  ['내 위치가 기록되나요?', '기록되지 않습니다. 위치는 휴대전화 안에서만 확인하고, 서버에는 1km 안에 있다는 결과만 보냅니다. 그 결과도 저장하지 않습니다.'],
-  ['투표한 뒤에 바꾸거나 취소할 수 있나요?', '할 수 없습니다. 누가 어느 쪽을 골랐는지 저장하지 않아 어떤 표인지 찾을 수 없기 때문입니다.'],
-  ['누가 투표했는지, 어느 쪽을 골랐는지 운영자가 알 수 있나요?', '이름과 학번은 받지 않고, 누가 어느 쪽을 골랐는지도 저장하지 않습니다. 투표권을 누가 언제 받았는지도 남기지 않습니다. 투표권마다 어느 의안에 투표했는지만 남기고, 투표가 끝나면 삭제합니다. 다만 찬성, 반대, 기권 수가 실시간으로 바뀌므로 투표하는 순간을 옆에서 본 사람은 선택을 짐작할 수 있습니다.'],
-  ['누가 참여할 수 있나요?', '학생총회에 출석한 삼육대학교 재학생이 참여할 수 있습니다. 의장과 발의자는 정족수에는 포함되지만 표결권이 없습니다. 준비 TF 구성원은 정족수에 포함되고 표결권도 있습니다. 재학 여부는 총회에 입장할 때 확인합니다.'],
-  ['결과는 언제 볼 수 있나요?', '찬성, 반대, 기권 수를 투표 중에도 실시간으로 공개합니다. 표가 들어오면 새로고침하지 않아도 화면의 숫자가 바뀝니다.'],
+const faq: [string, string[][]][] = [
+  ['의안과 의결', [
+    ['탄핵소추 규탄 안건에서 찬성은 탄핵에 찬성한다는 뜻인가요?', '아닙니다. 이 안건의 찬성은 탄핵소추를 규탄하는 입장을 내는 데 찬성한다는 뜻이고, 반대는 그 입장을 내는 데 반대한다는 뜻입니다.'],
+    ['기권하면 어떻게 되나요?', '기권은 찬성이나 반대에 넣지 않고 따로 셉니다. 투표한 것으로 처리되어 나중에 찬성이나 반대로 바꿀 수 없습니다.'],
+    ['안건은 어떻게 가결되나요?', `${ASSEMBLY.rule} 이 화면의 비율은 기권을 포함해 투표한 사람 전체를 기준으로 계산한 값입니다. 탄핵소추 규탄 안건이 가결되면 총회 직후 성명을 발표합니다.`],
+    ['학생총회 제1호 의안은 무엇인가요?', '소집 절차 확인, 한시적 심의·의결 권한 부여, 임시 운영 기준 채택 여부를 묻는 의안입니다. 최종 채택 여부는 학생총회에서 회원들의 표결로 결정합니다. 이 사이트에서 탄핵소추 규탄 안건과 따로 투표합니다.'],
+    ['결과는 언제 볼 수 있나요?', '찬성, 반대, 기권 수를 투표 중에도 실시간으로 공개합니다. 표가 들어오면 새로고침하지 않아도 화면의 숫자가 바뀝니다.'],
+  ]],
+  ['입장과 투표', [
+    ['총회에 입장할 때 무엇이 필요한가요?', '두 가지를 함께 제시해야 합니다. 하나는 유효한 사진 부착 신분증입니다. 다른 하나는 2026년 12월 1일 이후 발급된 재학증명서 1부, 또는 본인이 SU-WINGS에 접속해 성명과 학적상태(‘재학’)가 함께 보이는 실시간 조회 화면입니다. 캡처하거나 촬영한 화면은 인정하지 않습니다.'],
+    ['현장에 가지 않아도 투표할 수 있나요?', '할 수 없습니다. 투표권을 총회 입구에서만 나눠 줍니다. 투표할 때는 현장 화면에 나오는 5자리 코드를 입력해야 하고, 휴대전화 위치가 선교70주년기념관에서 1km 안이어야 합니다. 코드는 1분마다 바뀝니다.'],
+    ['투표권이 사라졌어요.', '투표권은 QR을 찍은 브라우저에 저장됩니다. 카카오톡이 아니라 그때 쓴 Safari나 Chrome에서 열어 보세요. 그래도 없으면 투표 화면에서 복구 코드를 입력해 주세요. 누가 받았는지 저장하지 않으므로 복구 코드까지 잃어버리면 다시 발급할 수 없습니다.'],
+    ['현장 코드가 맞지 않다고 나와요.', '코드가 그사이 바뀌었을 수 있습니다. 화면에 지금 나온 코드를 다시 입력해 주세요. 고른 선택은 그대로 남아 있습니다.'],
+    ['위치가 확인되지 않아요.', '휴대전화의 위치 기능과 와이파이를 켜고, 브라우저의 위치 권한에서 ‘허용’과 ‘정확한 위치’를 선택해 주세요. VPN과 위치를 바꾸는 앱은 꺼 주세요. 카카오톡이나 인스타그램에서 열었다면 Safari나 Chrome에서 다시 열어 주세요.'],
+    ['누가 참여할 수 있나요?', '학생총회에 출석한 삼육대학교 재학생이 참여할 수 있습니다. 의장과 발의자는 정족수에는 포함되지만 표결권이 없습니다. 준비 TF 구성원은 정족수에 포함되고 표결권도 있습니다. 재학 여부는 총회에 입장할 때 확인합니다.'],
+  ]],
+  ['익명과 위치', [
+    ['내 위치가 기록되나요?', '기록되지 않습니다. 위치는 휴대전화 안에서만 확인하고, 서버에는 1km 안에 있다는 결과만 보냅니다. 그 결과도 저장하지 않습니다.'],
+    ['투표한 뒤에 바꾸거나 취소할 수 있나요?', '할 수 없습니다. 누가 어느 쪽을 골랐는지 저장하지 않아 어떤 표인지 찾을 수 없기 때문입니다.'],
+    ['누가 투표했는지, 어느 쪽을 골랐는지 운영자가 알 수 있나요?', '이름과 학번은 받지 않고, 누가 어느 쪽을 골랐는지도 저장하지 않습니다. 투표권을 누가 언제 받았는지도 남기지 않습니다. 투표권마다 어느 의안에 투표했는지만 남기고, 투표가 끝나면 삭제합니다. 다만 찬성, 반대, 기권 수가 실시간으로 바뀌므로 투표하는 순간을 옆에서 본 사람은 선택을 짐작할 수 있습니다.'],
+  ]],
 ]
 
 export function Home({ initial, docs, notice, privacy }: { initial: VoteStatus; docs: Record<Poll, Doc>; notice: Doc; privacy: Doc }) {
@@ -89,76 +96,71 @@ export function Home({ initial, docs, notice, privacy }: { initial: VoteStatus; 
     closed: '투표가 끝났습니다. 아래 투표 현황의 숫자가 최종 결과입니다.',
   }[phase]
   const label = { setup: '투표 준비 중', before: '투표 화면 열기', open: '투표하기', next: '투표 화면 열기', paused: '투표 화면 열기', closed: '투표 결과 보기' }[phase]
+  const news = {
+    setup: '아직 투표를 시작하지 않았습니다. 표가 들어오면 숫자가 바로 바뀝니다.', before: '아직 투표를 시작하지 않았습니다. 표가 들어오면 숫자가 바로 바뀝니다.',
+    open: '표가 들어오면 숫자가 바로 바뀝니다.', next: '다음 의안의 투표를 기다리고 있습니다.', paused: '투표를 잠시 멈췄습니다.', closed: '투표가 끝났습니다. 아래 숫자가 최종 결과입니다.',
+  }[phase]
+  // 메뉴로 이동하는 동안은 머리글을 남겨 둔다.
+  const leap = () => { jump.current = true; setAway(false); menu.current?.close() }
   const go = phase !== 'setup' ? <a className="go" href="/vote">{label}</a> : <button className="go" disabled>{label}</button>
 
   return <div className="night">
     <Ground />
     <header className={'bar' + (over ? ' over-page' : '') + (away ? ' away' : '')} onFocus={() => setAway(false)}>
       <Brand />
-      <button className="lines" onClick={openMenu}><i aria-hidden="true" />메뉴</button>
+      <nav aria-label="바로가기">{sections.map(([t, id]) => <a key={id} href={'#' + id} onClick={leap}>{t}</a>)}</nav>
       <button className="share" onClick={() => open('공유하기')}>공유하기</button>
+      <button className="lines" onClick={openMenu}>메뉴</button>
     </header>
     <main ref={main}>
-      <section className="hero">
-        <div className="title">
-          <h1><span><i>학생총회 안건</i></span><span><i>찬반 투표</i></span></h1>
-          <p>{HOST}</p>
-        </div>
+      <section className="hero"><div>
+        <h1><span><i>학생총회 안건</i></span><span><i>찬반 투표</i></span></h1>
+        <p className="host">{HOST}</p>
         <dl><div><dt>총회 일시</dt><dd>{ASSEMBLY.when}</dd></div><div><dt>총회 장소</dt><dd>{ASSEMBLY.place}</dd></div></dl>
-        <div className="foot"><p className="phase">{guide}</p>{go}</div>
+        {go}<p className="phase">{guide}</p>
+      </div></section>
+
+      <section id="question" className="ask"><h2 data-rise>투표 안건</h2>
+        {polls.map(({ id }) => { const item = agenda(docs[id].body); return <article key={id}><div><p className="which">{POLL[id]}</p>{item ? <><h3>{item.title}</h3><Document body={item.rest} /></> : <Document body={docs[id].body} />}</div>
+          {/* 아직 아무 곳에도 찍지 않은 투표용지 */}
+          {item && <dl className="sides">{CHOICES.map(c => <div key={c}><dt>{CHOICE[c]}</dt><dd>{item[c]}</dd></div>)}</dl>}</article> })}
       </section>
 
-      <section id="question" className="ask"><Tag>투표 안건</Tag>
-        {polls.map(({ id }) => { const item = agenda(docs[id].body); return <article key={id}><p className="which">{POLL[id]}</p>{item ? <>
-          <h2 data-rise>{item.title}</h2>
-          <dl className="sides">{CHOICES.map(c => <div key={c} data-rise><dt>{CHOICE[c]}</dt><dd>{item[c]}</dd></div>)}</dl>
-          <div className="rest"><Document body={item.rest} /></div>
-        </> : <div className="rest"><Document body={docs[id].body} level={2} /></div>}</article> })}
+      <section id="guide" className="two"><header><h2 data-rise>총회 현장에서<br />휴대전화로 투표합니다</h2><p>{READY} 입장할 때 받은 투표권이 있어야 투표할 수 있습니다.</p></header>
+        <div className="steps">{[['입장할 때', 0, 2], ['투표가 시작되면', 2, 5]].map(([when, from, to]) => <div key={when}><h3>{when}</h3>
+          <ol start={+from + 1}>{steps.slice(+from, +to).map(([t, body, figure, unit], i) => <li key={t}><span aria-hidden="true">{+from + i + 1}</span><div><h4>{t}</h4><p>{body}</p></div><p className="figure"><b>{figure}</b> {unit}</p></li>)}</ol></div>)}</div>
       </section>
 
-      <section id="guide" className="two"><header><Tag>참여 순서</Tag><h2 data-rise>총회 현장에서<br />휴대전화로 투표합니다</h2><p>{READY} 입장할 때 받은 투표권이 있어야 투표할 수 있습니다.</p></header>
-        <div className="rows big">{steps.map(([t, body, figure, unit], i) => <details key={t} name="steps" open={!i} data-rise><summary><Turn /><h3>{t}</h3></summary><div><p>{body}</p><p className="figure"><b>{figure}</b><span>{unit}</span></p></div></details>)}</div>
-      </section>
-
-      <section id="count" className="count"><Tag>투표 현황</Tag>
-        {polls.map(p => { const turnout = sum(p); return <article key={p.id}><p className="which">{POLL[p.id]}</p>
-          <h2 data-rise>{p.phase === 'closed' ? '모두' : '지금까지'} {turnout.toLocaleString('ko-KR')}명이 투표했습니다</h2>
-          <Tally votes={p} />
-          <div className="meter"><p>재학생 {goal.toLocaleString('ko-KR')}명 중 <strong>{percent(turnout, goal)}</strong></p><progress max={goal} value={Math.min(turnout, goal)} aria-label={`${POLL[p.id]} 재학생 대비 투표율`} /></div></article> })}
+      <section id="count" className="count"><h2 data-rise>투표 현황</h2><p className="soft">{news}</p>
+        {polls.map(p => <Count key={p.id} poll={p} goal={goal} />)}
         <p className="soft">{ASSEMBLY.rule}</p>
-        {phase === 'open' && <p className="soft">표가 들어오면 숫자가 바로 바뀝니다.</p>}
         {stale && <button className="text" onClick={refresh}>최신 인원을 불러오지 못했습니다. 다시 시도</button>}
       </section>
 
-      <section id="secret" className="secret"><Tag>익명 처리</Tag><h2 data-rise>누가 어느 쪽에 투표했는지<br />저장하지 않습니다</h2>
-        {/* 이름도 얼굴도 남지 않는 자리들 */}
-        <div className="seats" aria-hidden="true" data-rise>{[6, 7, 6].map((n, r) => <div key={r}>{Array.from({ length: n }, (_, i) => <i key={i} />)}</div>)}</div>
-        <ul>
-          <li>이름, 학번, 학과, 이메일을 받지 않습니다.</li>
-          <li>투표권을 누가 언제 받았는지 저장하지 않습니다.</li>
-          <li>한 번만 투표하게 하려고 투표권마다 어느 의안에 투표했는지만 남깁니다. 투표가 끝나면 이 기록도 삭제합니다.</li>
-          <li>{LIVE_NOTE}</li>
-        </ul>
+      <section id="secret"><h2 data-rise>누가 어느 쪽에 투표했는지 저장하지 않습니다</h2>
+        <div className="keep">
+          <div><h3>저장하지 않는 것</h3><ul><li>이름, 학번, 학과, 이메일</li><li>투표권을 누가 언제 받았는지</li><li>누가 어느 쪽을 골랐는지</li></ul></div>
+          <div><h3>남기는 것</h3><ul><li>투표권마다 어느 의안에 투표했는지<small>한 번만 투표하게 하려고 남기며, 투표가 끝나면 삭제합니다.</small></li>
+            <li>찬성, 반대, 기권의 합계<small>표가 들어오는 즉시 모두에게 공개됩니다. 투표하는 순간을 옆에서 본 사람은 숫자 변화로 선택을 짐작할 수 있습니다.</small></li></ul></div>
+        </div>
       </section>
 
-      <section id="notice" className="two"><header><Tag>투표 일정</Tag><h2 data-rise>언제, 어떻게<br />투표하나요</h2>
-          <p>찬성과 반대 의견을 모두 존중합니다. 참여는 개인의 자유이며, 참여하지 않아도 불이익이 없습니다.</p></header>
-        <div className="paperless"><Document body={notice.body} /></div>
+      <section id="notice"><h2 data-rise>투표 일정</h2><Schedule body={notice.body} />
+        <p className="soft">찬성과 반대 의견을 모두 존중합니다. 참여는 개인의 자유이며, 참여하지 않아도 불이익이 없습니다.</p>
       </section>
 
-      <section id="faq" className="two"><header><Tag>자주 묻는 질문</Tag><h2 data-rise>투표하기 전에<br />확인해 주세요</h2></header>
-        <div className="rows">{faq.map(([q, a], i) => <details key={q} name="faq" open={!i} data-rise><summary><Turn /><h3>{q}</h3></summary><div><p>{a}</p></div></details>)}</div>
+      <section id="faq" className="faq"><h2 data-rise>자주 묻는 질문</h2>
+        {faq.map(([topic, list], n) => <div key={topic}><h3>{topic}</h3><div>{list.map(([q, a], i) => <details key={q} name="faq" open={!n && !i}><summary>{q}<Plus size={18} strokeWidth={1.5} aria-hidden="true" /></summary><p>{a}</p></details>)}</div></div>)}
       </section>
     </main>
     <footer>
-      <h2>{ASSEMBLY.when},<br />{ASSEMBLY.place}에서 만나요.</h2>
-      <div className="foot">{go}<button className="text" onClick={() => open('개인정보 처리방침')}>개인정보 처리방침</button></div>
-      <div className="org"><p>{OPERATOR}</p><p>학생 자치 활동이며 학교와 학교법인의 입장을 대변하지 않습니다.</p></div>
+      <div className="foot"><h2>{ASSEMBLY.when}, {ASSEMBLY.place}</h2>{go}</div>
+      <div className="org"><p>{OPERATOR}</p><p>학생 자치 활동이며 학교와 학교법인의 입장을 대변하지 않습니다.</p><button className="text" onClick={() => open('개인정보 처리방침')}>개인정보 처리방침</button></div>
     </footer>
 
     <dialog ref={menu} className="menu" aria-label="메뉴" onClick={e => { if (e.target === e.currentTarget) menu.current?.close() }}>
       <div><button className="text" onClick={() => menu.current?.close()}><X size={16} aria-hidden="true" />메뉴 닫기</button>
-        <nav aria-label="주요 메뉴">{sections.map(([t, id]) => <a key={id} href={'#' + id} aria-current={here === id ? 'location' : undefined} onClick={() => { jump.current = true; setAway(false); menu.current?.close() }}><Turn />{t}</a>)}</nav>
+        <nav aria-label="주요 메뉴">{sections.map(([t, id]) => <a key={id} href={'#' + id} aria-current={here === id ? 'location' : undefined} onClick={leap}><Turn />{t}</a>)}</nav>
         {go}</div>
     </dialog>
     <dialog ref={dialog} className={modal === '개인정보 처리방침' ? 'sheet clear' : 'sheet'} aria-labelledby="dialog-title" onClose={() => setModal('')}>

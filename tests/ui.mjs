@@ -27,7 +27,8 @@ async function audit(page, where) {
   problems.push(...(await page.evaluate(where => {
     const bad = [], root = document.querySelector('dialog[open]') ?? document.body, vw = document.documentElement.clientWidth
     if (document.documentElement.scrollWidth > vw) bad.push('가로 넘침 ' + document.documentElement.scrollWidth)
-    for (const e of root.querySelectorAll('.paper,.paper>*,.gate>*,.count')) { const r = e.getBoundingClientRect(); if (r.left < -1 || r.right > vw + 1) bad.push('화면 밖 ' + e.className + ' ' + Math.round(r.right)) }
+    for (const e of root.querySelectorAll('.paper,.paper>*,.gate>*,.count,.tally li,.sides,.steps li,.bar>*,.hero dd')) { const r = e.getBoundingClientRect(); if (r.left < -1 || r.right > vw + 1) bad.push('화면 밖 ' + e.className + ' ' + Math.round(r.right)) }
+    for (const e of root.querySelectorAll('.tally ul')) if (e.scrollWidth > e.clientWidth) bad.push('현황 줄 넘침 ' + e.textContent)
     if (root !== document.body && root.scrollWidth > root.clientWidth) bad.push('모달 가로 넘침')
     for (const e of root.querySelectorAll('button,.go,.share,.brand,summary,nav a,select,input:not([type=checkbox],[type=radio]),textarea')) {
       const r = e.getBoundingClientRect()
@@ -44,18 +45,22 @@ const dialog = p => p.locator('dialog[open]')
 
 async function flow(width) {
   const page = await open(width), d = dialog(page)
-  await page.locator('.meter strong').first().waitFor(); await audit(page, `${width} 첫 화면`)
+  await page.locator('.tally header b').first().waitFor(); await audit(page, `${width} 첫 화면`)
   if ([320, 390, 768, 1440].includes(width)) await page.screenshot({ path: `${out}home-${width}.png` })
   if ([390, 1440].includes(width)) await page.screenshot({ path: `${out}home-full-${width}.png`, fullPage: true })
-  await page.getByRole('button', { name: '메뉴', exact: true }).click(); await audit(page, `${width} 메뉴`); await d.getByRole('link', { name: '참여 순서' }).click()
+  // 넓은 화면은 머리글의 항목을, 좁은 화면은 메뉴를 쓴다.
+  const wide = width >= 1200, menu = page.getByRole('button', { name: '메뉴', exact: true }), nav = page.getByRole('navigation', { name: '바로가기' })
+  assert.equal(await menu.isVisible(), !wide); assert.equal(await nav.isVisible(), wide)
+  if (!wide) { await menu.click(); await audit(page, `${width} 메뉴`); await d.getByRole('link', { name: '참여 순서' }).click() }
   // 메뉴로 이동하면 앞 구역은 보이지 않고 제목이 머리글 아래에 보인다.
   for (const name of ['투표 안건', '참여 순서', '투표 현황', '익명 처리', '투표 일정', '자주 묻는 질문']) {
-    await page.getByRole('button', { name: '메뉴', exact: true }).click(); await d.getByRole('link', { name }).click()
-    const at = () => page.evaluate(() => { const s = document.querySelector(location.hash || 'main'), t = s.querySelector('.tag'); return { top: s.getBoundingClientRect().top, tag: t.getBoundingClientRect().top, bar: document.querySelector('.bar').getBoundingClientRect().bottom } })
+    if (wide) { await page.evaluate(() => scrollBy({ top: -60, behavior: 'instant' })); await nav.getByRole('link', { name }).click() } else { await menu.click(); await d.getByRole('link', { name }).click() }
+    const at = () => page.evaluate(() => { const s = document.querySelector(location.hash || 'main'), t = s.querySelector('h2'); return { top: s.getBoundingClientRect().top, tag: t.getBoundingClientRect().top, bar: document.querySelector('.bar').getBoundingClientRect().bottom } })
     let p; for (let i = 0; i < 40; i++) { p = await at(); if (p.top <= 1 && p.top > -40 && p.bar > 40 && p.tag > p.bar + 10 && p.tag < p.bar + 90) break; p.late = true; await page.waitForTimeout(100) }
     if (p.late) problems.push(`${width} 메뉴 이동 ${name}: ${JSON.stringify(p)}`)
   }
-  await page.locator('#guide').scrollIntoViewIfNeeded(); await page.getByText('현장 코드 입력').click(); await page.getByText('1분마다 새 코드로 바뀜').waitFor(); assert.equal(await page.locator('#guide details[open]').count(), 1, '참여 순서는 하나만 펼쳐짐')
+  assert.equal(await page.locator('#guide li').count(), 5); assert.equal(await page.locator('.days li').count(), 3, '일정의 날짜 세 개'); assert.equal(await page.locator('.facts > div').count(), 7)
+  await page.getByText('기권하면 어떻게 되나요?').click(); await page.getByText(/따로 셉니다/).waitFor(); assert.equal(await page.locator('#faq details[open]').count(), 1, '질문은 하나만 펼쳐짐')
   await page.getByRole('button', { name: '개인정보 처리방침' }).click()
   await audit(page, `${width} 처리방침`)
   assert.ok(await d.evaluate(e => { e.scrollTo(0, 1e6); return e.scrollTop > 0 }), '모달 내부 스크롤')
@@ -101,7 +106,7 @@ async function votePage(width) {
   await page.context().close()
 }
 const each = async (name, fn) => { for (let i = 0; i < WIDTHS.length; i += 4) for (const r of await Promise.allSettled(WIDTHS.slice(i, i + 4).map(fn))) if (r.status === 'rejected') problems.push(name + ' ' + String(r.reason?.message).slice(0, 600)) }
-const tally = (page, title) => page.locator('.count article', { hasText: title }).locator('.tally')
+const tally = (page, title) => page.locator('.count article', { hasText: title }).locator('li.yes')
 
 async function voting() {
   // 시각을 정하지 않은 경우: 관리자가 누르면 기다리던 화면이 저절로 바뀐다.
@@ -179,7 +184,8 @@ async function manage() {
   await box.getByRole('button', { name: '투표 종료' }).click(); await dialog(p).getByRole('button', { name: '종료하기' }).click(); await p.getByText('투표를 종료했습니다.').waitFor(); await box.getByText('다시 열 수 없습니다').waitFor(); await p.locator('#poll-first').getByRole('button', { name: '투표 종료' }).waitFor()
 }
 try {
-  if (part('home')) await each('첫 화면', flow)
+  // 표가 많이 들어와도 현황이 한 줄에 들어와야 한다.
+  if (part('home')) { await s.db.prepare(`UPDATE ballot_counts SET votes=1888`).run(); await each('첫 화면', flow); for (const w of [900, 1100, 1200]) { const p = await open(w); await audit(p, `${w} 첫 화면`); await p.context().close() } await s.db.prepare(`UPDATE ballot_counts SET votes=0`).run() }
   if (part('entry')) await entrance()
   if (part('admin')) await manage()
   if (part('vote')) await voting()
