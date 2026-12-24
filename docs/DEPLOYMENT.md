@@ -38,7 +38,7 @@ Workers 사용자 지정 도메인은 Cloudflare가 DNS를 관리하는 도메�
 
 Cloudflare가 자동으로 찾아 넣은 `@`의 A·AAAA는 지웁니다. 와일드카드 레코드와 DNSSEC은 없습니다. 네임서버를 되돌릴 때 쓸 현재 값은 `helios.dns-parking.com`, `aster.dns-parking.com`입니다.
 
-새 주소 `syu-assemble.com`(2026-12-24): Cloudflare와 Resend에 도메인을 추가하고 메일 레코드를 넣었습니다. Hostinger에서 네임서버를 바꿔 도메인이 활성화되면 `wrangler.jsonc`의 production `routes`에 새 주소를 추가하고 `vars.SITE_HOST`를 `syu-assemble.com`으로 정합니다. 그러면 예전 주소로 온 방문자를 새 주소로 보냅니다. `app/layout.tsx`의 공유 주소도 함께 바꿉니다.
+새 주소 `syu-assemble.com`(2026-12-24): Cloudflare에 연결했고 Resend 도메인 인증도 끝났습니다. production `vars.SITE_HOST`가 예전 주소(`syu-statement.jenxhiy.pro`)로 온 방문자를 새 주소로 보냅니다.
 
 진행 상태(2026-12-23): Cloudflare에 도메인과 위 레코드를 넣었고, 네임서버를 `ganz.ns.cloudflare.com`, `lauryn.ns.cloudflare.com`으로 바꿔 Cloudflare 도메인이 활성화됐습니다. Resend의 `mail.jenxhiy.pro` 인증도 끝났습니다. 2026-12-24에 메일 레코드가 이전 전과 같고 루트·www가 정상인 것을 확인했습니다.
 
@@ -83,7 +83,7 @@ Settings → Environments에서 `staging`, `production`을 만들고 각각 등�
 | --- | --- | --- |
 | Secret | CLOUDFLARE_API_TOKEN | Workers Scripts·Workers Routes·D1 편집 권한만 있는 토큰 |
 | Secret | CLOUDFLARE_ACCOUNT_ID | Cloudflare 계정 ID |
-| Variable(환경별) | SITE_URL | `https://syu-statement.jenxhiy.pro` 등 |
+| Variable(환경별) | SITE_URL | `https://syu-assemble.com` 등 |
 | Variable(저장소) | DEPLOY_ENABLED | 준비가 끝나면 `true` |
 
 2026-12-24 현재 자동 배포는 켜지 않았고(`DEPLOY_ENABLED` 없음), 작업 환경에서 정적 파일을 Worker 안에 묶어 직접 배포했습니다. 그래서 `main`에 푸시해도 사이트는 바뀌지 않고, 이미지와 스크립트 요청도 Worker 요청 수에 포함됩니다. 위 값을 등록해 자동 배포로 바꾸면 정적 파일은 Cloudflare가 따로 제공합니다.

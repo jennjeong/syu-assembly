@@ -2,7 +2,7 @@
 
 2026년 12월 28일 학생총회 안건에 대한 찬반을 묻는 투표 사이트입니다. 제66대 총학생회 비상대책위원회 ‘청명’이 주최합니다. 이름과 학번을 받지 않고, 찬성과 반대 수를 실시간으로 공개합니다.
 
-- 주소(예정): https://syu-statement.jenxhiy.pro
+- 주소: https://syu-assemble.com
 - 개인정보 보호책임자: Worker secret `PRIVACY_OFFICER`에 등록하며 처리방침에만 표시
 - 상태: 2026-12-24 운영자가 접수를 승인했습니다(production `COLLECTION_ENABLED`가 `"true"`). 안건과 처리방침을 확정 게시하고 일시정지를 풀어야 투표가 열립니다.
 
