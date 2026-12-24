@@ -164,7 +164,7 @@ async function manage() {
   for (const w of [1280, 390, 320]) { await p.setViewportSize({ width: w, height: 900 }); await audit(p, `${w} 관리자`); if (w > 320) await p.screenshot({ path: `${out}admin-${w}.png`, fullPage: true }) }
   await p.getByRole('button', { name: '현장 코드 화면 열기' }).click(); await p.getByText(s.venue()).or(p.getByText(s.venue(-1))).waitFor()
   for (const [w, h] of [[1920, 1080], [1280, 720], [390, 780]]) { await p.setViewportSize({ width: w, height: h }); await audit(p, `${w} 현장 코드`); assert.ok(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${w} 현장 코드가 한 화면에 들어와야 함`); await p.screenshot({ path: `${out}screen-${w}.png` }) }
-  await p.setViewportSize({ width: 1280, height: 900 }); await p.goto(base + '/admin'); await p.getByRole('heading', { name: '입장 투표권' }).waitFor()
+  await p.setViewportSize({ width: 1280, height: 900 }); await p.reload(); await p.getByText('localhost:' + port).waitFor(); await p.getByText(s.venue()).or(p.getByText(s.venue(-1))).waitFor(); await p.goto(base + '/admin'); await p.getByRole('heading', { name: '입장 투표권' }).waitFor()
   await p.getByLabel('만들 투표권 수(장)').fill('30'); await p.getByRole('button', { name: '투표권 만들기' }).click(); await p.getByText('투표권을 만들었습니다.').waitFor(); await p.getByText(/남은 투표권 30장/).waitFor()
   await p.getByRole('button', { name: '입장 마감' }).click(); await audit(p, '1280 입장 마감'); await dialog(p).getByRole('button', { name: '남은 투표권 없애기' }).click(); await p.getByText('남은 투표권을 없앴습니다.').waitFor()
   const box = p.locator('#poll-ballot'); await box.getByText('시작·종료 예약').click()
