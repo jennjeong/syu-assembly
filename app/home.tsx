@@ -35,7 +35,7 @@ const faq = [
 
 export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus; ballot: Doc; notice: Doc; privacy: Doc }) {
   const [status, setStatus] = useState(initial), [stale, setStale] = useState(false), [modal, setModal] = useState<Modal>('')
-  const [msg, setMsg] = useState(''), [here, setHere] = useState(''), [away, setAway] = useState(false)
+  const [msg, setMsg] = useState(''), [here, setHere] = useState(''), [away, setAway] = useState(false), [over, setOver] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null), menu = useRef<HTMLDialogElement>(null), main = useRef<HTMLElement>(null)
   const refresh = useCallback(async () => {
     try { setStatus(await api<VoteStatus>('/api/vote')); setStale(false) } catch { setStale(true) }
@@ -48,9 +48,11 @@ export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus
     // 아래로 읽는 동안에는 머리글을 치우고, 위로 조금만 올려도 다시 보여 준다.
     let last = scrollY
     const move = () => {
+      setOver(scrollY > 8)
       if (Math.abs(scrollY - last) < 4) return
       setAway(scrollY > last && scrollY > innerHeight / 2); last = scrollY
     }
+    move()
     addEventListener('scroll', move, { passive: true })
     return () => removeEventListener('scroll', move)
   }, [])
@@ -78,7 +80,7 @@ export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus
 
   return <div className="night">
     <Ground />
-    <header className={away ? 'bar away' : 'bar'} onFocus={() => setAway(false)}>
+    <header className={'bar' + (over ? ' over-page' : '') + (away ? ' away' : '')} onFocus={() => setAway(false)}>
       <Brand />
       <button className="lines" onClick={openMenu}><i aria-hidden="true" />메뉴</button>
       <button className="share" onClick={() => open('공유하기')}>공유하기</button>
