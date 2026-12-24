@@ -101,12 +101,12 @@ export async function adminPost(req: Request, env: Env) {
       const opens = Number(body?.opens), closes = Number(body?.closes), goal = Number(body?.goal ?? s.goal)
       if (!Number.isSafeInteger(opens) || !Number.isSafeInteger(closes) || opens <= 0 || closes <= opens || closes - opens > 31 * DAY) return bad('투표 시작과 종료 시각을 확인해 주세요.')
       if (closes <= now) return bad('투표 종료는 지금보다 뒤여야 합니다.')
-      if (!Number.isInteger(goal) || goal < 1 || goal > 100_000) return bad('목표 인원을 확인해 주세요.')
+      if (!Number.isInteger(goal) || goal < 1 || goal > 100_000) return bad('재학생 수를 확인해 주세요.')
       // 한 표라도 들어오면 시작 시각을 고정하고, 끝난 투표는 다시 열지 못하게 한다.
       const row = await db.prepare(
         `UPDATE settings SET voteOpens=?1,voteCloses=?2,goal=?4 WHERE id=1 AND ((SELECT SUM(votes) FROM ballot_counts)=0 OR (voteOpens=?1 AND voteCloses>?3)) RETURNING id`).bind(opens, closes, now, goal).first()
       if (!row) return bad('투표한 사람이 있으면 시작 시각을 바꿀 수 없고, 끝난 투표는 다시 열 수 없습니다.', 409)
-      return done('투표 설정 변경', `${new Date(opens).toISOString()} ~ ${new Date(closes).toISOString()}, 목표 ${goal}명`)
+      return done('투표 설정 변경', `${new Date(opens).toISOString()} ~ ${new Date(closes).toISOString()}, 재학생 ${goal}명`)
     }
     case 'pause': await db.prepare('UPDATE settings SET paused=1 WHERE id=1').run(); return done('투표 일시정지')
     case 'resume': await db.prepare('UPDATE settings SET paused=0 WHERE id=1').run(); return done('투표 재개')

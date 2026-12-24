@@ -54,7 +54,7 @@ export function Admin() {
       <form className="fields" key={`${s.voteOpens}-${s.voteCloses}-${s.goal}`} onSubmit={form(f => run({ action: 'settings', opens: fromInput(f.get('opens')), closes: fromInput(f.get('closes')), goal: Number(f.get('goal')) }, '투표 설정을 저장했습니다.'))}>
         <DateTime name="opens" title="투표 시작(한국 시간)" value={toInput(s.voteOpens)} />
         <DateTime name="closes" title="투표 종료(한국 시간)" value={toInput(s.voteCloses)} />
-        <label>목표 인원(명)<input type="number" name="goal" min={1} required defaultValue={s.goal} /></label>
+        <label>재학생 수(명)<input type="number" name="goal" min={1} required defaultValue={s.goal} /></label>
         <button className="primary" disabled={busy}>저장</button></form>
       <p className="fine">한 표라도 들어오면 시작 시각과 안건을 바꿀 수 없습니다. 끝난 투표는 다시 열 수 없습니다. 투표 일정 안내 문구는 아래에서 따로 고칩니다.</p>
       <button className="outline" disabled={busy} onClick={() => run({ action: s.paused ? 'resume' : 'pause' }, s.paused ? '투표를 재개했습니다.' : '투표를 멈췄습니다.')}>{s.paused ? '일시정지 해제' : '투표 일시정지'}</button></section>

@@ -1,4 +1,4 @@
-// 학생총회 소집 찬반 투표: 기간, 한 계정 한 표, 익명성, 실시간 합계
+// 학생총회 안건 찬반 투표: 기간, 한 계정 한 표, 익명성, 실시간 합계
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DAY, start } from './harness.mjs'
@@ -14,9 +14,9 @@ const connect = async (s, headers = { Origin: 'http://localhost' }) => {
   return { status: res.status, ws: res.webSocket, got, wait: async n => { for (let i = 0; i < 100 && got.length < n; i++) await new Promise(r => setTimeout(r, 20)); return got } }
 }
 
-test('기본 기간은 2026-12-24 00:00부터 12-25 23:59(한국 시간)이고 확정 게시 전에는 열리지 않음', using({ open: false }, async s => {
+test('기본 기간은 2026-12-28 17:00부터 23:59(한국 시간)이고 확정 게시 전에는 열리지 않음', using({ open: false }, async s => {
   const v = await state(s)
-  assert.equal(v.opens, Date.parse('2026-12-24T00:00:00+09:00')); assert.equal(v.closes, Date.parse('2026-12-25T23:59:00+09:00'))
+  assert.equal(v.opens, Date.parse('2026-12-28T17:00:00+09:00')); assert.equal(v.closes, Date.parse('2026-12-28T23:59:00+09:00'))
   await window(s, -HOUR, HOUR)
   assert.equal((await state(s)).phase, 'setup')
   assert.equal((await s.requestCode('a@syuin.ac.kr')).status, 503)
@@ -51,7 +51,7 @@ test('인증, 출처, 동의, 문서 버전, 선택값 확인', using({}, async 
   assert.equal((await s.call('/api/vote', { cookie: c, headers: { origin: 'https://evil.test' }, body: { choice: 'yes' } })).status, 403)
   for (const k of ['student', 'agree', 'sensitive', 'transfer']) assert.equal((await s.cast(c, 'yes', { [k]: false })).status, 400)
   for (const choice of ['', 'abstain', null, ['yes']]) assert.equal((await s.cast(c, choice)).status, 400)
-  assert.equal((await s.cast(c, 'yes', { ballot: 9 })).status, 409); assert.equal((await s.cast(c, 'yes', { privacy: 3 })).status, 409)
+  assert.equal((await s.cast(c, 'yes', { ballot: 9 })).status, 409); assert.equal((await s.cast(c, 'yes', { privacy: 4 })).status, 409)
   assert.deepEqual(await tally(s), { yes: 0, no: 0 }); assert.equal(await s.count('ballot_voters'), 0)
 }))
 test('표가 들어오면 접속 중인 모든 화면에 합계만 바로 보냄', using({}, async s => {
@@ -75,7 +75,7 @@ test('DB 어디에도 이름, 학번, 이메일, 개인별 선택, 투표 시각
   for (const t of tables.filter(t => t !== 'documents')) dump += JSON.stringify((await s.db.prepare('SELECT * FROM ' + t).all()).results)
   assert.doesNotMatch(dump, /syuin|secret\.voter|가상 학생|2099000001|203\.0\.113/)
   const row = await s.db.prepare('SELECT * FROM ballot_voters').first()
-  assert.deepEqual({ ...row, account: 0 }, { account: 0, token: '', consentVersion: 'ballot-1/privacy-4/sensitive/transfer' })
+  assert.deepEqual({ ...row, account: 0 }, { account: 0, token: '', consentVersion: 'ballot-2/privacy-5/sensitive/transfer' })
   assert.notEqual(row.account, account, '로그인용 식별자와 달라야 함'); assert.ok(!dump.includes(account), '투표 뒤에는 로그인용 식별자가 남지 않음')
   await assert.rejects(s.db.prepare('SELECT rowid FROM ballot_voters').all(), '투표 순서가 남지 않아야 함')
 }))
@@ -113,14 +113,14 @@ test('수집 승인을 끄면 투표도 멈추고, 점검 모드에서는 모든
     for (const p of ['/api/auth', '/api/vote', '/api/admin']) assert.equal((await s.call(p, { body: {} })).status, 503)
   })()
 })
-test('화면에 질문, 개인 집계 안내, 실시간 공개의 한계를 표시함', using({}, async s => {
+test('화면에 질문, 비대위 주최 안내, 실시간 공개의 한계를 표시함', using({}, async s => {
   for (const p of ['/', '/vote']) {
     const { text } = await s.call(p)
-    assert.match(text, /학생총회 소집에 찬성하십니까, 반대하십니까/); assert.match(text, /총학생회 비상대책위원회의 공식 투표가 아니라 학생 개인이 집계하는 투표입니다/)
-    assert.doesNotMatch(text, /청명|제66대|전자서명|명부 내려받기/)
+    assert.match(text, /12월 28일 학생총회 안건에 찬성하십니까, 반대하십니까/); assert.match(text, /총학생회 비상대책위원회가 주최하는 공식 투표입니다/)
+    assert.doesNotMatch(text, /개인 자격|공식 투표가 아니라|소집에 찬성하십니까|명부 내려받기/)
   }
   const privacy = (await s.call('/privacy')).text
-  assert.match(privacy, /숫자 변화와 견주어 선택을 짐작할 수 있습니다/); assert.match(privacy, /가상 책임자/); assert.match(privacy, /# ?13|13\. 변경 안내/)
+  assert.match(privacy, /숫자 변화와 견주어 선택을 짐작할 수 있습니다/); assert.match(privacy, /가상 책임자/); assert.match(privacy, /비대위’\)이 주최하는 공식 투표입니다/); assert.match(privacy, /서버 관리 권한의 한계/); assert.doesNotMatch(privacy, /개인 자격|운영자도 어느 기록이|소집에 대한 찬반/); assert.match(privacy, /# ?13|13\. 변경 안내/)
 }))
 test('메일 발송이 초당 한도에 걸리면 다시 보내고 하루 한도 초과는 재시도하지 않음', using({}, async s => {
   s.control.fail = [{ status: 429, name: 'rate_limit_exceeded' }]

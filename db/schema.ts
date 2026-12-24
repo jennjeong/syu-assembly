@@ -14,7 +14,7 @@ export const requestLimits = sqliteTable('request_limits', {
 // 항상 id=1 한 행만 사용한다.
 export const settings = sqliteTable('settings', {
   id: integer().primaryKey(),
-  goal: integer().notNull().default(270), // 목표 참여 인원
+  goal: integer().notNull().default(270), // 투표율을 계산할 재학생 수
   voteOpens: integer(),
   voteCloses: integer(),
   paused: integer().notNull(),

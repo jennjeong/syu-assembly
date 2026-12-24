@@ -67,7 +67,7 @@ export async function start({ vars = {}, open = true, port } = {}) {
     if (sent.status !== 200) throw Error('code request failed: ' + sent.text)
     return (await call('/api/auth', { ...opts, body: { action: 'verify', email, code: codeOf(email) } })).cookie
   }
-  const cast = (cookie, choice, extra) => call('/api/vote', { cookie, body: { choice, student: true, agree: true, sensitive: true, transfer: true, ballot: 1, privacy: 4, ...extra } })
+  const cast = (cookie, choice, extra) => call('/api/vote', { cookie, body: { choice, student: true, agree: true, sensitive: true, transfer: true, ballot: 2, privacy: 5, ...extra } })
   const admin = async (offset = 0) => (await call('/api/admin', { body: { action: 'login', ...ADMIN, code: totp(offset) } })).cookie
   const cron = async time => { const w = await mf.getWorker(); await w.scheduled({ scheduledTime: new Date(time ?? Date.now()), cron: '*/10 * * * *' }) }
   const count = table => db.prepare(`SELECT COUNT(*) n FROM ${table}`).first('n')

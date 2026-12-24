@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown, Copy, Feather, Menu, Share2, ShieldCheck, UsersRound, Vote, X } from 'lucide-react'
 import type { Doc } from '@/lib/docs'
 import type { VoteStatus } from '@/lib/vote'
-import { BRAND, LIVE_NOTE, OPERATOR, UNOFFICIAL, percent } from '@/lib/site'
+import { BRAND, LIVE_NOTE, OPERATOR, HOST, percent } from '@/lib/site'
 import { api } from './api'
 import { Document, effective } from './document'
 import { useLive } from './live'
@@ -12,11 +12,11 @@ import { time } from './time'
 
 type Modal = '' | '공유하기' | '개인정보 처리방침'
 const faq = [
-  ['무엇을 묻는 투표인가요?', '학생총회 소집에 동의하는지를 묻습니다. 동의하면 찬성, 동의하지 않으면 반대를 고르면 됩니다. 안건인 탄핵소추안 자체에 대한 찬반은 묻지 않습니다.'],
+  ['무엇을 묻는 투표인가요?', '12월 28일 학생총회 안건에 찬성하는지 반대하는지를 묻습니다. 안건 문구는 위의 ‘투표 질문’에서 확인해 주세요.'],
   ['누가 투표했는지, 어느 쪽을 골랐는지 운영자가 알 수 있나요?', '이름과 학번은 받지 않고, 누가 어느 쪽을 골랐는지도 저장하지 않습니다. 계정에는 투표했다는 사실만 원래 이메일로 되돌릴 수 없는 값으로 남기고, 투표가 끝나면 삭제합니다. 다만 인증 메일을 어느 주소로 언제 보냈는지는 메일 발송 업체에 30일간 남아 운영자가 볼 수 있습니다. 찬성과 반대 수가 실시간으로 바뀌므로 이 시각과 견주면 선택을 짐작할 여지가 있습니다.'],
   ['투표한 뒤에 바꾸거나 취소할 수 있나요?', '할 수 없습니다. 누가 어느 쪽을 골랐는지 저장하지 않아 어떤 표인지 찾을 수 없기 때문입니다.'],
   ['누가 참여할 수 있나요?', '삼육대학교 재학생이면 참여할 수 있습니다. 학교 웹메일(@syuin.ac.kr)로 받은 인증번호를 입력해 주세요. 이메일 인증만으로는 현재 재학 중인지까지 확인하지 못합니다.'],
-  ['이 투표로 학생총회가 열리나요?', '아닙니다. 재학생의 의견을 모으는 투표입니다. 이름과 학번을 받지 않으므로 총회 소집에 필요한 서명 명부로는 쓸 수 없습니다.'],
+  ['소집 찬반 투표에 이미 참여했는데 다시 투표하나요?', '네. 총회를 열기로 해 소집 찬반 투표는 중단했고, 그때 받은 표는 삭제했습니다. 이번 안건에는 새로 투표해 주세요.'],
   ['결과는 언제 볼 수 있나요?', '찬성과 반대 수를 투표 중에도 실시간으로 공개합니다. 표가 들어오면 새로고침하지 않아도 화면의 숫자가 바뀝니다.'],
 ]
 
@@ -60,9 +60,9 @@ export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus
     <main>
       <section className="hero"><div className="wrap">
         <div className="over">삼육대학교 재학생 투표</div>
-        <h1>학생총회 소집<br /><span>찬반 투표</span></h1>
-        <p>학생총회 소집에 동의하는지 묻는 투표입니다.<br />이름과 학번은 받지 않습니다.</p>
-        <p className="unofficial">{UNOFFICIAL}</p>
+        <h1>학생총회 안건<br /><span>찬반 투표</span></h1>
+        <p>12월 28일 학생총회 안건에 대한 찬반을 묻습니다.<br />이름과 학번은 받지 않습니다.</p>
+        <p className="host">{HOST}</p>
         <div className="actions">{go}<a className="outline" href="#question">질문 보기<ChevronDown size={18} /></a></div>
       </div></section>
       <div className="wrap grid">
@@ -80,8 +80,8 @@ export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus
           <section id="guide"><h2>참여 안내</h2>
             <p>학교 웹메일(@syuin.ac.kr)로 인증번호를 받아 로그인한 뒤 찬성과 반대 가운데 하나를 골라 주세요. 인증번호는 5분 동안 유효하고, 계정당 한 번 투표할 수 있습니다.</p>
             <ul>
-              <li>{UNOFFICIAL} 학교, 학교법인, 총학생회의 입장을 대변하지 않습니다.</li>
-              <li>이 투표만으로 학생총회가 소집되지는 않습니다.</li>
+              <li>{HOST} 학생 자치 활동이며 학교와 학교법인의 입장을 대변하지 않습니다.</li>
+              <li>찬성과 반대 의견을 모두 존중합니다.</li>
               <li>참여는 개인의 자유이며, 참여하지 않아도 불이익이 없습니다.</li>
             </ul>{go}</section>
           <section id="faq"><h2>자주 묻는 질문</h2>{faq.map(([q, a]) => <details key={q}><summary>{q}<ChevronDown size={19} /></summary><p>{a}</p></details>)}</section>
@@ -89,7 +89,7 @@ export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus
         <aside><div className="card">
           <b><UsersRound size={22} />투표 참여 현황</b>
           <div className="count" aria-live="polite">{turnout.toLocaleString('ko-KR')}<small>명 / {status.goal.toLocaleString('ko-KR')}명</small></div>
-          <div className="meter"><progress max={status.goal} value={Math.min(turnout, status.goal)} aria-label="목표 대비 참여 인원" /><strong>{percent(turnout, status.goal)}</strong></div>
+          <div className="meter"><progress max={status.goal} value={Math.min(turnout, status.goal)} aria-label="재학생 대비 투표율" /><strong>{percent(turnout, status.goal)}</strong></div>
           <Tally yes={yes} no={no} />
           {go}
           <p className="phase">{guide}</p>
@@ -104,7 +104,7 @@ export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus
     <dialog ref={dialog} aria-labelledby="dialog-title" onClose={() => setModal('')}>
       <div className="top"><h2 id="dialog-title">{modal}</h2><button aria-label="닫기" onClick={() => dialog.current?.close()}><X /></button></div>
       {modal === '공유하기' && <>
-        <p>링크를 보내 학생총회 소집 찬반 투표를 알려 주세요.</p>
+        <p>링크를 보내 학생총회 안건 찬반 투표를 알려 주세요.</p>
         <input readOnly aria-label="사이트 주소" onFocus={e => e.target.select()} value={url} />
         {'share' in navigator && <button className="primary" onClick={() => navigator.share({ title: document.title, url }).catch(() => {})}><Share2 size={18} />다른 앱으로 공유</button>}
         <button className="primary" onClick={async () => { try { await navigator.clipboard.writeText(url); setMsg('링크를 복사했습니다.') } catch { setMsg('주소를 길게 눌러 복사해 주세요.') } }}><Copy size={18} />링크 복사</button>

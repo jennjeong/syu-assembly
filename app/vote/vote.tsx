@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Check, ShieldCheck } from 'lucide-react'
 import type { Doc } from '@/lib/docs'
 import type { Choice, VoteStatus } from '@/lib/vote'
-import { LIVE_NOTE, UNOFFICIAL } from '@/lib/site'
+import { LIVE_NOTE, HOST } from '@/lib/site'
 import { ApiError, api, errorText } from '../api'
 import { Document } from '../document'
 import { useLive } from '../live'
@@ -40,9 +40,9 @@ export function Vote({ initial, ballot, privacy }: { initial: VoteStatus; ballot
   const { phase, yes, no } = status
   return <main className="wrap page vote">
     <p><a href="/">← 처음으로 돌아가기</a></p>
-    <h1>학생총회 소집 찬반 투표</h1>
-    <p>학생총회 소집에 동의하면 찬성, 동의하지 않으면 반대를 골라 주세요.</p>
-    <p className="unofficial">{UNOFFICIAL}</p>
+    <h1>학생총회 안건 찬반 투표</h1>
+    <p>아래 안건을 읽고 찬성과 반대 가운데 하나를 골라 주세요.</p>
+    <p className="host">{HOST}</p>
     {phase !== 'setup' && <p className="when">{time(status.opens)} ~ {time(status.closes)}</p>}
     <section><Document body={ballot.body} level={2} /></section>
     <section className="panel">
@@ -62,9 +62,9 @@ export function Vote({ initial, ballot, privacy }: { initial: VoteStatus; ballot
               <label className="box"><input type="checkbox" required />[필수] 만 14세 이상 삼육대 재학생입니다.</label>
               <dl className="consent"><dt>항목</dt><dd>학교 이메일로 만든 되돌릴 수 없는 식별자, 투표했다는 사실, 동의 버전</dd><dt>목적</dt><dd>한 사람이 한 번만 투표하게 확인</dd><dt>보유 기간</dt><dd><strong>투표가 끝나면 삭제</strong></dd></dl>
               <label className="box"><input type="checkbox" required />[필수] 개인정보 수집·이용에 동의합니다.</label>
-              <dl className="consent"><dt>민감정보</dt><dd><strong>학생총회 소집에 대한 찬성 또는 반대. 안건이 정치적 사안이어서 견해를 짐작하게 할 수 있습니다.</strong></dd><dt>목적</dt><dd>투표 집계</dd><dt>보유 기간</dt><dd><strong>제출 즉시 합계에만 더해 공개하고 개인별 선택은 저장하지 않음</strong></dd></dl>
+              <dl className="consent"><dt>민감정보</dt><dd><strong>학생총회 안건에 대한 찬성 또는 반대. 안건이 정치적 사안이어서 정치적 견해를 드러낼 수 있습니다.</strong></dd><dt>목적</dt><dd>투표 집계</dd><dt>보유 기간</dt><dd><strong>제출 즉시 합계에만 더해 공개하고 개인별 선택은 저장하지 않음</strong></dd></dl>
               <p className="fine">{LIVE_NOTE}</p>
-              <label className="box"><input type="checkbox" required />[필수] 정치적 견해를 짐작하게 할 수 있는 민감정보 처리에 동의합니다.</label>
+              <label className="box"><input type="checkbox" required />[필수] 정치적 견해를 드러낼 수 있는 민감정보 처리에 동의합니다.</label>
               <dl className="consent"><dt>받는 곳</dt><dd>Cloudflare, Inc. (dpo@cloudflare.com)</dd><dt>국가</dt><dd>미국과 Cloudflare 데이터센터 소재국</dd><dt>항목·방법</dt><dd>위 투표 정보를 제출할 때 암호화 통신으로 전송</dd><dt>목적·기간</dt><dd>투표 처리와 데이터 보관. 삭제 후 복구용 기록에 최대 30일</dd></dl>
               <label className="box"><input type="checkbox" required />[필수] 개인정보 국외 이전에 동의합니다.</label>
               <p className="fine">동의하지 않을 수 있습니다. 필수 항목에 동의하지 않으면 투표할 수 없으며 그 밖의 불이익은 없습니다. <a href="/privacy" target="_blank">개인정보 처리방침 보기</a></p>
