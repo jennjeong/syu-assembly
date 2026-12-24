@@ -11,11 +11,12 @@ import { Brand, Stamp, Tag } from '../mark'
 import { School, type Sent } from '../school'
 import { Tally } from '../tally'
 import { time } from '../time'
+import { locate } from './locate'
 
 export function Vote({ initial, ballot, privacy }: { initial: VoteStatus; ballot: Doc; privacy: number }) {
   const [status, setStatus] = useState(initial), [sent, setSent] = useState<Sent>(null), [msg, setMsg] = useState('')
   // pick: 고른 뒤 확정하기 전 단계. 확정하면 바로 지워 화면에 선택이 남지 않게 한다.
-  const [pick, setPick] = useState<Choice | null>(null), [busy, setBusy] = useState(false), [done, setDone] = useState(false)
+  const [pick, setPick] = useState<Choice | null>(null), [busy, setBusy] = useState<'' | '위치 확인 중…' | '제출 중…'>(''), [done, setDone] = useState(false)
   const refresh = useCallback(async () => setStatus(await api<VoteStatus>('/api/vote')), [])
   useEffect(() => {
     // 시작 시각이 되면 새로고침하지 않아도 투표 화면으로 바뀐다.
@@ -27,9 +28,11 @@ export function Vote({ initial, ballot, privacy }: { initial: VoteStatus; ballot
   useLive(status.phase !== 'setup' && status.phase !== 'closed', setStatus, refresh)
 
   async function submit(venue: string) {
-    setBusy(true); setMsg('')
+    setBusy('위치 확인 중…'); setMsg('')
+    try { await locate() } catch (e) { setMsg(errorText(e)); setBusy(''); return }
+    setBusy('제출 중…')
     try {
-      await api('/api/vote', { venue, choice: pick, student: true, agree: true, sensitive: true, transfer: true, ballot: ballot.version, privacy })
+      await api('/api/vote', { venue, near: true, choice: pick, student: true, agree: true, sensitive: true, transfer: true, ballot: ballot.version, privacy })
       // 투표하면 서버가 로그아웃하므로, 마쳤다는 안내는 이 화면에서만 보인다.
       setPick(null); setDone(true); await refresh().catch(() => setStatus(s => ({ ...s, login: false })))
     } catch (e) {
@@ -37,7 +40,7 @@ export function Vote({ initial, ballot, privacy }: { initial: VoteStatus; ballot
       if (e instanceof ApiError && e.status === 422) return // 현장 코드만 다시 입력한다.
       setPick(null)
       if (e instanceof ApiError && e.status) await refresh().catch(() => {})
-    } finally { setBusy(false) }
+    } finally { setBusy('') }
   }
   const { phase } = status, total = sum(status).toLocaleString('ko-KR'), item = agenda(ballot.body), over = done || status.voted
   // 1 인증, 2 선택, 3 현장 코드
@@ -74,8 +77,9 @@ export function Vote({ initial, ballot, privacy }: { initial: VoteStatus; ballot
               <div className="ballot picked"><div><span><b>{CHOICE[pick]}</b>{item && <small>{item[pick]}</small>}</span><i><Stamp /></i></div></div>
               <p><strong>확정한 뒤에는 바꾸거나 취소할 수 없습니다.</strong></p>
               <label>현장 코드 · 총회 현장 화면에 나온 숫자<input name="venue" className="otp" inputMode="numeric" autoComplete="off" pattern="[0-9]{5}" maxLength={5} required autoFocus placeholder="숫자 5자리" /></label>
-              <button className="go" disabled={busy}>{busy ? '제출 중…' : '투표 확정'}</button>
-              <button type="button" className="text" disabled={busy} onClick={() => { setPick(null); setMsg('') }}>다시 고르기</button></form>}
+              <p className="fine">‘투표 확정’을 누르면 위치 권한을 묻습니다. ‘허용’을 눌러 주세요. 홍명기홀에서 1km 안에 있어야 투표할 수 있습니다. 위치는 휴대전화 안에서만 확인하며, 서버에는 1km 안에 있다는 결과만 보내고 저장하지 않습니다.</p>
+              <button className="go" disabled={!!busy}>{busy || '투표 확정'}</button>
+              <button type="button" className="text" disabled={!!busy} onClick={() => { setPick(null); setMsg('') }}>다시 고르기</button></form>}
             {step === 2 && <form key="pick" onSubmit={e => { e.preventDefault(); setMsg(''); setPick(new FormData(e.currentTarget).get('choice') as Choice) }}>
               <h2 id="pick">하나를 골라 주세요</h2>
               <div className="ballot" role="radiogroup" aria-labelledby="pick">{CHOICES.map(c => <label key={c}><input type="radio" name="choice" value={c} required aria-label={CHOICE[c]} aria-describedby={'mean-' + c} /><span><b>{CHOICE[c]}</b>{item && <small id={'mean-' + c}>{item[c]}</small>}</span><i><Stamp /></i></label>)}</div>
@@ -92,7 +96,7 @@ export function Vote({ initial, ballot, privacy }: { initial: VoteStatus; ballot
             </form>}
           </>)}
         <div role="status">{msg}</div>
-        {status.login && <button className="text" disabled={busy} onClick={async () => { try { await api('/api/auth', { action: 'logout' }); setPick(null); await refresh() } catch (e) { setMsg(errorText(e)) } }}>이 기기에서 로그아웃</button>}
+        {status.login && <button className="text" disabled={!!busy} onClick={async () => { try { await api('/api/auth', { action: 'logout' }); setPick(null); await refresh() } catch (e) { setMsg(errorText(e)) } }}>이 기기에서 로그아웃</button>}
       </section>
     </main>
     {phase === 'open' && <section className="count small"><h2>지금까지 {total}명이 투표했습니다</h2><Tally votes={status} /></section>}

@@ -67,7 +67,7 @@ export async function start({ vars = {}, open = true, port } = {}) {
     return (await call('/api/auth', { ...opts, body: { action: 'verify', email, code: codeOf(email) } })).cookie
   }
   const venue = (offset = 0) => (parseInt(createHmac('sha256', SECRETS.AUTH_SECRET).update('venue:' + (Math.floor(Date.now() / 60_000) + offset)).digest('hex').slice(0, 12), 16) % 100_000).toString().padStart(5, '0')
-  const cast = (cookie, choice, extra) => call('/api/vote', { cookie, body: { venue: venue(), choice, student: true, agree: true, sensitive: true, transfer: true, ballot: 3, privacy: 6, ...extra } })
+  const cast = (cookie, choice, extra) => call('/api/vote', { cookie, body: { venue: venue(), near: true, choice, student: true, agree: true, sensitive: true, transfer: true, ballot: 3, privacy: 6, ...extra } })
   const admin = async (offset = 0) => (await call('/api/admin', { body: { action: 'login', code: totp(offset) } })).cookie
   const cron = async time => { const w = await mf.getWorker(); await w.scheduled({ scheduledTime: new Date(time ?? Date.now()), cron: '*/10 * * * *' }) }
   const count = table => db.prepare(`SELECT COUNT(*) n FROM ${table}`).first('n')

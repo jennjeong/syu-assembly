@@ -35,6 +35,9 @@ export async function vote(req: Request, env: Env) {
   if (!choice) return reply({ error: '찬성, 반대, 기권 가운데 하나를 골라 주세요.' }, 400)
   if (body?.student !== true || body.agree !== true || body.sensitive !== true || body.transfer !== true) return reply({ error: '필수 동의 항목을 모두 확인해 주세요.' }, 400)
   if (phaseOf(env, await getSettings(env)) !== 'open') return reply({ error: '지금은 투표를 받지 않습니다.' }, 403)
+  // 위치는 휴대전화가 확인한 결과만 받는다(app/vote/locate.ts). 해외 IP는 VPN으로 보고 막으며 국가는 저장하지 않는다.
+  if ((req.headers.get('cf-ipcountry') ?? 'KR') !== 'KR') return reply({ error: '해외 인터넷으로 연결되어 있습니다. VPN을 끄거나 학교 와이파이에 연결하고 다시 눌러 주세요.' }, 422)
+  if (body.near !== true) return reply({ error: '총회 현장에 있는지 위치를 확인하지 못했습니다. 새로고침 후 다시 시도해 주세요.' }, 422)
   if (!await venueOk(env, body.venue)) return reply({ error: '현장 코드가 다르거나 시간이 지났습니다. 현장 화면에 나온 지금 코드를 입력해 주세요.' }, 422)
 
   const ballot = Number(body.ballot) || 0, privacy = Number(body.privacy) || 0, voter = await voterId(env, id), token = crypto.randomUUID()

@@ -1,4 +1,5 @@
 // 학생총회 안건 찬반 투표: 기간, 한 계정 한 표, 익명성, 실시간 합계
+import { distance, judge } from '../lib/place.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DAY, start } from './harness.mjs'
@@ -79,6 +80,22 @@ test('현장 코드가 맞아야 투표할 수 있고, 2분 전 코드까지만 
   assert.deepEqual(await tally(s), { yes: 0, no: 0, abstain: 0 }); assert.equal(await s.count('ballot_voters'), 0)
   assert.equal((await s.cast(c, 'yes', { venue: s.venue(-1) })).status, 200)
 }))
+test('현장 위치를 확인하지 않았거나 해외 IP면 투표할 수 없고, 위치 권한은 투표 화면에만 허용', using({}, async s => {
+  const c = await s.login('a@syuin.ac.kr'), abroad = await s.call('/api/vote', { cookie: c, headers: { 'cf-ipcountry': 'US' }, body: { venue: s.venue(), near: true, choice: 'yes', student: true, agree: true, sensitive: true, transfer: true, ballot: 3, privacy: 6 } })
+  assert.equal(abroad.status, 422); assert.match(abroad.json.error, /VPN/)
+  for (const near of [undefined, false, 'true', 1]) assert.equal((await s.cast(c, 'yes', { near })).status, 422, String(near))
+  assert.equal(await s.count('ballot_voters'), 0); assert.equal((await s.cast(c, 'yes')).status, 200)
+  for (const [p, want] of [['/vote', 'geolocation=(self)'], ['/', 'geolocation=()'], ['/admin', 'geolocation=()']]) assert.ok((await s.call(p)).headers.get('permissions-policy').includes(want), p)
+}))
+test('1km 안에서 정확하게 잰 위치만 현장으로 봄', () => {
+  const at = (latitude, longitude, accuracy = 20) => ({ latitude, longitude, accuracy }), hall = at(37.6422531, 127.1079012), gate = at(37.6387153, 127.1074841)
+  assert.ok(distance(37.6387153, 127.1074841) > 350 && distance(37.6387153, 127.1074841) < 450)
+  assert.equal(judge([hall]), null); assert.equal(judge([gate]), null); assert.equal(judge([at(37.7012345, 127.3012345, 3000), hall]), null, '처음에 부정확한 값은 무시')
+  assert.match(judge([]), /찾지 못했/); assert.match(judge([at(37.6422531, 127.1079012, 3000)]), /정확한 위치/)
+  assert.equal(judge([at(37.6512001, 127.1079012)]), null); assert.match(judge([at(37.6513501, 127.1079012)]), /1km/, '1km 바깥')
+  assert.match(judge([hall, at(37.5665851, 126.9782043)]), /1km/, '실제 위치와 가짜 위치가 섞이면 거절')
+  assert.match(judge([at(37.6423, 127.1079)]), /실제 위치/); assert.match(judge([at(37.6422531, 127.1079012, 1)]), /실제 위치/); assert.match(judge([at(NaN, NaN)]), /1km/)
+})
 test('현장 코드 화면은 관리자만 열 수 있고 관리자 권한은 없음', using({}, async s => {
   assert.equal((await s.call('/api/screen')).status, 401); assert.equal((await s.call('/api/admin', { body: { action: 'screen' } })).status, 401)
   const a = await s.admin(), r = await s.call('/api/admin', { cookie: a, body: { action: 'screen' } })
@@ -160,7 +177,7 @@ test('화면에 질문, 비대위 주최 안내, 실시간 공개의 한계를 �
     assert.doesNotMatch(text, /개인 자격|공식 투표가 아니라|소집에 찬성하십니까|명부 내려받기/)
   }
   const privacy = (await s.call('/privacy')).text
-  assert.match(privacy, /숫자 변화와 견주어 선택을 짐작할 수 있습니다/); assert.match(privacy, /가상 책임자/); assert.match(privacy, /비대위’\)이 주최하는 공식 투표입니다/); assert.match(privacy, /서버 관리 권한의 한계/); assert.match(privacy, /책임지고 처리합니다/); assert.match(privacy, /- ?현장 코드|현장 코드:/); assert.match(privacy, /바뀌는 현장 코드 확인/); assert.doesNotMatch(privacy, /개인 자격|운영자도 어느 기록이|소집에 대한 찬반/); assert.match(privacy, /# ?13|13\. 변경 안내/)
+  assert.match(privacy, /숫자 변화와 견주어 선택을 짐작할 수 있습니다/); assert.match(privacy, /가상 책임자/); assert.match(privacy, /비대위’\)이 주최하는 공식 투표입니다/); assert.match(privacy, /서버 관리 권한의 한계/); assert.match(privacy, /책임지고 처리합니다/); assert.match(privacy, /- ?현장 코드|현장 코드:/); assert.match(privacy, /바뀌는 현장 코드와 현장 위치 확인/); assert.match(privacy, /좌표는 서버로 보내지 않으며/); assert.doesNotMatch(privacy, /개인 자격|운영자도 어느 기록이|소집에 대한 찬반/); assert.match(privacy, /# ?13|13\. 변경 안내/)
 }))
 test('메일 발송이 초당 한도에 걸리면 다시 보내고 하루 한도 초과는 재시도하지 않음', using({}, async s => {
   s.control.fail = [{ status: 429, name: 'rate_limit_exceeded' }]

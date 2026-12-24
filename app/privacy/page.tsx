@@ -16,7 +16,7 @@ export default async function Privacy({ searchParams }: { searchParams: Promise<
     env.DB.prepare(`SELECT version,body,note,published FROM documents WHERE kind='privacy' AND status='published' ORDER BY version DESC`).all<Doc>(),
   ])
   const doc = rows.results.find(d => String(d.version) === v) ?? rows.results[0]
-  return <div className="night"><Ground /><header className="bar still"><Brand /><a className="share" href="/">처음으로</a></header><main className="paper policy">
+  return <div className="night"><Ground /><header className="bar still"><Brand /><a className="share" href="/">처음으로</a></header><main className="policy">
     <h1>개인정보 처리방침</h1>
     <p>버전 {doc.version} · {effective(doc.published)}{doc !== rows.results[0] && ' · 이전 버전입니다'}</p>
     <Document body={fill(doc.body, env, settings)} level={2} />

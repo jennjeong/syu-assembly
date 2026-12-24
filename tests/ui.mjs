@@ -6,10 +6,11 @@ import { start, totp } from './harness.mjs'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const WIDTHS = [320, 360, 375, 390, 393, 402, 430, 440, 768, 1024, 1280, 1440, 1920], out = 'test-results/'
 mkdirSync(out, { recursive: true })
+const HALL = { latitude: 37.6425131, longitude: 127.1077012, accuracy: 25 }
 const s = await start({ port: 8899 }), browser = await chromium.launch(), base = 'http://localhost:8899', problems = []
 
 async function open(width, path = '/', height = width < 700 ? 780 : 900) {
-  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: width < 1024, isMobile: width < 700, locale: 'ko-KR', reducedMotion: [390, 1440].includes(width) ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] })
+  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: width < 1024, isMobile: width < 700, locale: 'ko-KR', reducedMotion: [390, 1440].includes(width) ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write', 'geolocation'], geolocation: HALL })
   const page = await ctx.newPage()
   page.on('console', m => { if (m.type() === 'error' && !/status of 4\d\d/.test(m.text())) problems.push(`${width} ${path} console: ${m.text().slice(0, 250)}`) })
   page.on('pageerror', e => problems.push(`${width} ${path} error: ${e.message}`))
@@ -81,6 +82,15 @@ async function votePage(width) {
   await page.getByRole('button', { name: '다음' }).click(); await page.getByRole('button', { name: '투표 확정' }).waitFor(); await audit(page, `${width} 투표 확정`)
   if (width === 390) { await page.getByLabel(/현장 코드/).fill(s.venue() === '00000' ? '11111' : '00000'); await page.getByRole('button', { name: '투표 확정' }).click(); await page.getByText(/현장 코드가 다르거나/).waitFor() }
   await page.getByLabel(/현장 코드/).fill(s.venue())
+  if (width === 390) {
+    // 위치가 맞지 않으면 이유를 알려 주고, 고른 선택과 코드는 그대로 둔다.
+    const ctx = page.context(), go = page.getByRole('button', { name: '투표 확정' }), refuse = async (text, name) => { await go.click(); await page.getByText(text).waitFor({ timeout: 16_000 }); await audit(page, `${width} ${name}`) }
+    await ctx.setGeolocation({ latitude: 37.5665851, longitude: 126.9782043, accuracy: 25 }); await refuse(/1km 안으로 확인되지/, '먼 위치')
+    await ctx.setGeolocation({ ...HALL, latitude: 37.6425, longitude: 127.1077 }); await refuse(/실제 위치인지/, '꾸민 위치')
+    await ctx.clearPermissions(); await refuse(/위치 권한이 꺼져/, '권한 거부'); await page.screenshot({ path: `${out}vote-denied-390.png`, fullPage: true })
+    await ctx.grantPermissions(['geolocation']); await ctx.setGeolocation(HALL)
+    await page.evaluate(() => { navigator.geolocation.watchPosition = f => f({ coords: {} }) }); await refuse(/확장 프로그램/, '위치 함수 변조'); await page.evaluate(() => { delete navigator.geolocation.watchPosition })
+  }
   if (width === 390) await page.screenshot({ path: `${out}vote-confirm-390.png` })
   await page.getByRole('button', { name: '투표 확정' }).click(); await page.getByText('투표를 마쳤습니다.').waitFor(); await audit(page, `${width} 투표 완료`)
   await page.reload(); await page.getByLabel('학교 이메일', { exact: true }).waitFor() // 투표하면 로그아웃된다.
