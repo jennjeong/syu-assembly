@@ -38,6 +38,8 @@ Workers 사용자 지정 도메인은 Cloudflare가 DNS를 관리하는 도메�
 
 Cloudflare가 자동으로 찾아 넣은 `@`의 A·AAAA는 지웁니다. 와일드카드 레코드와 DNSSEC은 없습니다. 네임서버를 되돌릴 때 쓸 현재 값은 `helios.dns-parking.com`, `aster.dns-parking.com`입니다.
 
+새 주소 `syu-assemble.com`(2026-12-24): Cloudflare와 Resend에 도메인을 추가하고 메일 레코드를 넣었습니다. Hostinger에서 네임서버를 바꿔 도메인이 활성화되면 `wrangler.jsonc`의 production `routes`에 새 주소를 추가하고 `vars.SITE_HOST`를 `syu-assemble.com`으로 정합니다. 그러면 예전 주소로 온 방문자를 새 주소로 보냅니다. `app/layout.tsx`의 공유 주소도 함께 바꿉니다.
+
 진행 상태(2026-12-23): Cloudflare에 도메인과 위 레코드를 넣었고, 네임서버를 `ganz.ns.cloudflare.com`, `lauryn.ns.cloudflare.com`으로 바꿔 Cloudflare 도메인이 활성화됐습니다. Resend의 `mail.jenxhiy.pro` 인증도 끝났습니다. 2026-12-24에 메일 레코드가 이전 전과 같고 루트·www가 정상인 것을 확인했습니다.
 
 전환 순서

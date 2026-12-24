@@ -92,6 +92,13 @@
       "when": 1798038693787,
       "tag": "0012_official_agenda_vote",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798038694787,
+      "tag": "0013_condemnation_agenda",
+      "breakpoints": true
     }
   ]
 }

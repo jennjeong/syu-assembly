@@ -1,6 +1,7 @@
 import { DAY, MINUTE, allow, clientIp, digest, getCookie, newToken, readBody, reply, same, setCookie, sha256, text, validPost } from './security'
 import { getTally } from './vote'
 import { getSettings, phaseOf, ready } from './state'
+import { openScreen } from './venue'
 type Env = Cloudflare.Env
 const COOKIE = '__Host-syu_admin'
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
@@ -107,6 +108,11 @@ export async function adminPost(req: Request, env: Env) {
         `UPDATE settings SET voteOpens=?1,voteCloses=?2,goal=?4 WHERE id=1 AND ((SELECT SUM(votes) FROM ballot_counts)=0 OR (voteOpens=?1 AND voteCloses>?3)) RETURNING id`).bind(opens, closes, now, goal).first()
       if (!row) return bad('투표한 사람이 있으면 시작 시각을 바꿀 수 없고, 끝난 투표는 다시 열 수 없습니다.', 409)
       return done('투표 설정 변경', `${new Date(opens).toISOString()} ~ ${new Date(closes).toISOString()}, 재학생 ${goal}명`)
+    }
+    case 'screen': {
+      const cookie = await openScreen(env)
+      await audit(env, req, '현장 코드 화면 열기')
+      return reply({ ok: true }, 200, cookie)
     }
     case 'pause': await db.prepare('UPDATE settings SET paused=1 WHERE id=1').run(); return done('투표 일시정지')
     case 'resume': await db.prepare('UPDATE settings SET paused=0 WHERE id=1').run(); return done('투표 재개')

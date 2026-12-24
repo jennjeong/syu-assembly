@@ -54,6 +54,26 @@ test('인증, 출처, 동의, 문서 버전, 선택값 확인', using({}, async 
   assert.equal((await s.cast(c, 'yes', { ballot: 9 })).status, 409); assert.equal((await s.cast(c, 'yes', { privacy: 4 })).status, 409)
   assert.deepEqual(await tally(s), { yes: 0, no: 0 }); assert.equal(await s.count('ballot_voters'), 0)
 }))
+test('현장 코드가 맞아야 투표할 수 있고, 2분 전 코드까지만 받음', using({}, async s => {
+  const c = await s.login('a@syuin.ac.kr')
+  for (const venue of [undefined, '', 'abcde', s.venue(1), s.venue(-4), [s.venue()][0] + '0']) assert.equal((await s.cast(c, 'yes', { venue })).status, 422, String(venue))
+  assert.deepEqual(await tally(s), { yes: 0, no: 0 }); assert.equal(await s.count('ballot_voters'), 0)
+  assert.equal((await s.cast(c, 'yes', { venue: s.venue(-1) })).status, 200)
+}))
+test('현장 코드 화면은 관리자만 열 수 있고 관리자 권한은 없음', using({}, async s => {
+  assert.equal((await s.call('/api/screen')).status, 401); assert.equal((await s.call('/api/admin', { body: { action: 'screen' } })).status, 401)
+  const a = await s.admin(), r = await s.call('/api/admin', { cookie: a, body: { action: 'screen' } })
+  assert.match(r.setCookie, /__Host-syu_screen=.*HttpOnly; Secure; SameSite=Strict/)
+  const v = await s.call('/api/screen', { cookie: r.cookie }); assert.ok([s.venue(), s.venue(-1)].includes(v.json.code)); assert.ok(v.json.left > 0 && v.json.left <= 60_000)
+  const token = r.cookie.split('=')[1]
+  assert.equal((await s.call('/api/admin', { cookie: '__Host-syu_admin=' + token })).status, 401); assert.equal((await s.call('/api/screen', { cookie: '__Host-syu_screen=' + a.split('=')[1] })).status, 401)
+  for (const p of ['/', '/vote', '/api/vote', '/screen']) assert.ok(!(await s.call(p)).text.includes(s.venue()), p)
+  await s.db.prepare('UPDATE admin_sessions SET expires=1').run(); assert.equal((await s.call('/api/screen', { cookie: r.cookie })).status, 401)
+}))
+test('새 주소를 정하면 예전 주소의 화면만 새 주소로 보냄', using({ vars: { SITE_HOST: 'new.test' } }, async s => {
+  const go = async (u, o) => { const r = await s.mf.dispatchFetch(u, { redirect: 'manual', ...o }); return [r.status, r.headers.get('location')] }
+  assert.deepEqual(await go('https://old.test/vote?a=1'), [302, 'https://new.test/vote?a=1']); assert.equal((await go('https://new.test/vote'))[0], 200); assert.equal((await go('https://old.test/api/vote', { method: 'POST' }))[0], 403)
+}))
 test('표가 들어오면 접속 중인 모든 화면에 합계만 바로 보냄', using({}, async s => {
   const a = await connect(s), b = await connect(s); assert.equal(a.status, 101)
   const c = await s.login('a@syuin.ac.kr'), d = await s.login('b@syuin.ac.kr'), before = Date.now()
@@ -116,11 +136,11 @@ test('수집 승인을 끄면 투표도 멈추고, 점검 모드에서는 모든
 test('화면에 질문, 비대위 주최 안내, 실시간 공개의 한계를 표시함', using({}, async s => {
   for (const p of ['/', '/vote']) {
     const { text } = await s.call(p)
-    assert.match(text, /12월 28일 학생총회 안건에 찬성하십니까, 반대하십니까/); assert.match(text, /총학생회 비상대책위원회가 주최하는 공식 투표입니다/)
+    assert.match(text, /조희대 대법원장 탄핵소추를 규탄하는 입장을 내는 데 찬성하십니까, 반대하십니까/); assert.match(text, /총학생회 비상대책위원회가 주최하는 공식 투표입니다/)
     assert.doesNotMatch(text, /개인 자격|공식 투표가 아니라|소집에 찬성하십니까|명부 내려받기/)
   }
   const privacy = (await s.call('/privacy')).text
-  assert.match(privacy, /숫자 변화와 견주어 선택을 짐작할 수 있습니다/); assert.match(privacy, /가상 책임자/); assert.match(privacy, /비대위’\)이 주최하는 공식 투표입니다/); assert.match(privacy, /서버 관리 권한의 한계/); assert.doesNotMatch(privacy, /개인 자격|운영자도 어느 기록이|소집에 대한 찬반/); assert.match(privacy, /# ?13|13\. 변경 안내/)
+  assert.match(privacy, /숫자 변화와 견주어 선택을 짐작할 수 있습니다/); assert.match(privacy, /가상 책임자/); assert.match(privacy, /비대위’\)이 주최하는 공식 투표입니다/); assert.match(privacy, /서버 관리 권한의 한계/); assert.match(privacy, /책임지고 처리합니다/); assert.match(privacy, /- ?현장 코드|현장 코드:/); assert.match(privacy, /바뀌는 현장 코드 확인/); assert.doesNotMatch(privacy, /개인 자격|운영자도 어느 기록이|소집에 대한 찬반/); assert.match(privacy, /# ?13|13\. 변경 안내/)
 }))
 test('메일 발송이 초당 한도에 걸리면 다시 보내고 하루 한도 초과는 재시도하지 않음', using({}, async s => {
   s.control.fail = [{ status: 429, name: 'rate_limit_exceeded' }]

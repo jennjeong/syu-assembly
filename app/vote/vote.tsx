@@ -26,14 +26,16 @@ export function Vote({ initial, ballot, privacy }: { initial: VoteStatus; ballot
 
   useLive(status.phase === 'open', setStatus, refresh)
 
-  async function submit() {
+  async function submit(venue: string) {
     setBusy(true); setMsg('')
     try {
-      await api('/api/vote', { choice: pick, student: true, agree: true, sensitive: true, transfer: true, ballot: ballot.version, privacy })
+      await api('/api/vote', { venue, choice: pick, student: true, agree: true, sensitive: true, transfer: true, ballot: ballot.version, privacy })
       // 투표하면 서버가 로그아웃하므로, 마쳤다는 안내는 이 화면에서만 보인다.
       setPick(null); setDone(true); await refresh().catch(() => setStatus(s => ({ ...s, login: false })))
     } catch (e) {
-      setPick(null); setMsg(errorText(e))
+      setMsg(errorText(e))
+      if (e instanceof ApiError && e.status === 422) return // 현장 코드만 다시 입력한다.
+      setPick(null)
       if (e instanceof ApiError && e.status) await refresh().catch(() => {})
     } finally { setBusy(false) }
   }
@@ -54,9 +56,10 @@ export function Vote({ initial, ballot, privacy }: { initial: VoteStatus; ballot
         {done ? <><p className="done"><Check />투표를 마쳤습니다.</p><p>이 기기에서 바로 로그아웃했습니다. 선택한 내용은 계정과 연결해 저장하지 않아 다시 보거나 바꿀 수 없습니다.</p></>
           : status.voted ? <><p className="done"><Check />이미 투표한 계정입니다.</p><p>선택한 내용은 저장하지 않아 다시 보거나 바꿀 수 없습니다.</p></>
           : !status.login ? <School sent={sent} setSent={setSent} done={async () => { await refresh(); setSent(null) }} />
-          : pick ? <div className="confirm"><p><strong>‘{LABEL[pick]}’에 투표합니다.</strong> 확정한 뒤에는 바꾸거나 취소할 수 없습니다.</p>
-              <button className="primary" disabled={busy} onClick={submit}>{busy ? '제출 중…' : '투표 확정'}</button>
-              <button className="outline wide" disabled={busy} onClick={() => setPick(null)}>다시 고르기</button></div>
+          : pick ? <form className="confirm" onSubmit={e => { e.preventDefault(); submit(String(new FormData(e.currentTarget).get('venue'))) }}><p><strong>‘{LABEL[pick]}’에 투표합니다.</strong> 확정한 뒤에는 바꾸거나 취소할 수 없습니다.</p>
+              <label>현장 코드 · 총회 현장 화면에 나온 숫자<input name="venue" className="otp" inputMode="numeric" autoComplete="off" pattern="[0-9]{5}" maxLength={5} required placeholder="숫자 5자리" /></label>
+              <button className="primary" disabled={busy}>{busy ? '제출 중…' : '투표 확정'}</button>
+              <button type="button" className="outline wide" disabled={busy} onClick={() => { setPick(null); setMsg('') }}>다시 고르기</button></form>
           : <form onSubmit={e => { e.preventDefault(); setMsg(''); setPick(new FormData(e.currentTarget).get('choice') as Choice) }}>
               <fieldset><legend>하나를 골라 주세요</legend><div className="choices">{(['yes', 'no'] as const).map(c => <label key={c}><input type="radio" name="choice" value={c} required />{LABEL[c]}</label>)}</div></fieldset>
               <label className="box"><input type="checkbox" required />[필수] 만 14세 이상 삼육대 재학생입니다.</label>

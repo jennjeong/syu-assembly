@@ -14,6 +14,8 @@ declare namespace Cloudflare {
     PRIVACY_EMAIL?: string
     /** 처리방침에 표시할 개인정보 보호책임자(이름). */
     PRIVACY_OFFICER?: string
+    /** 정하면 다른 주소로 온 방문자를 이 주소로 보낸다. */
+    SITE_HOST?: string
     ALERT_EMAIL?: string
     ADMIN_USERNAME?: string
     ADMIN_PASSWORD_HASH?: string

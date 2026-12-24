@@ -1,5 +1,6 @@
 'use client'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useRouter } from 'next/navigation'
 import { Check, CircleAlert } from 'lucide-react'
 import { percent } from '@/lib/site'
 import { ApiError, api, errorText } from '../api'
@@ -25,6 +26,7 @@ function Table({ head, rows, empty }: { head: string[]; rows: (string | number)[
 }
 
 export function Admin() {
+  const router = useRouter()
   const [data, setData] = useState<Data | null>(), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false), { ask, view } = useAsk()
   const load = useCallback(() => api<Data>('/api/admin').then(setData, e => { if (e instanceof ApiError && e.status === 401) setData(null); else setMsg(errorText(e)) }), [])
   useEffect(() => { load() }, [load])
@@ -58,6 +60,9 @@ export function Admin() {
         <button className="primary" disabled={busy}>저장</button></form>
       <p className="fine">한 표라도 들어오면 시작 시각과 안건을 바꿀 수 없습니다. 끝난 투표는 다시 열 수 없습니다. 투표 일정 안내 문구는 아래에서 따로 고칩니다.</p>
       <button className="outline" disabled={busy} onClick={() => run({ action: s.paused ? 'resume' : 'pause' }, s.paused ? '투표를 재개했습니다.' : '투표를 멈췄습니다.')}>{s.paused ? '일시정지 해제' : '투표 일시정지'}</button></section>
+    <section><h2>현장 코드</h2>
+      <p>투표할 때 입력하는 5자리 코드를 총회 현장의 큰 화면에 띄웁니다. 코드는 1분마다 바뀌고, 이 화면은 12시간 동안 로그인 없이 열려 있습니다. 투표가 끝날 때까지 화면을 켜 두세요.</p>
+      <button className="outline" disabled={busy} onClick={async () => { setBusy(true); try { await api('/api/admin', { action: 'screen' }); router.push('/screen') } catch (e) { setMsg(errorText(e)); setBusy(false) } }}>현장 코드 화면 열기</button></section>
     <section><h2>자동 정리</h2>
       <p>마지막 실행: {time(s.cleaned)} · 투표가 끝나면 10분 안에 투표했다는 기록을 모두 삭제하고 합계만 남깁니다.</p>
       <Table head={['작업', '시각', '결과', '삭제 건수', '내용']} rows={data.jobs.map(j => [j.kind, time(j.at), j.ok ? '성공' : '실패', j.removed, j.detail])} empty="실행 기록이 없습니다." /></section>

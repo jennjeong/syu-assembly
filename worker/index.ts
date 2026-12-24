@@ -19,6 +19,11 @@ export default {
       url.protocol = 'https:'
       return Response.redirect(url.href, 301)
     }
+    // 예전 주소로 들어오면 새 주소로 보낸다. 새 주소가 열린 뒤에만 SITE_HOST를 설정한다.
+    if (env.SITE_HOST && url.hostname !== env.SITE_HOST && !LOCAL.has(url.hostname) && (request.method === 'GET' || request.method === 'HEAD') && url.pathname !== '/api/live') {
+      url.hostname = env.SITE_HOST
+      return Response.redirect(url.href, 302)
+    }
     // 사용하지 않는 이미지 변환 엔드포인트는 열어 두지 않는다.
     if (/^\/_(next|vinext)\/image/.test(url.pathname)) return new Response(null, { status: 404 })
 
@@ -55,7 +60,7 @@ export default {
     set('Cross-Origin-Resource-Policy', 'same-origin')
     // no-transform: Cloudflare가 방문 분석 스크립트를 페이지에 끼워 넣지 못하게 한다(처리방침 8항).
     set('Cache-Control', 'private, no-store, no-transform')
-    if (env.COLLECTION_ENABLED !== 'true' || url.pathname.startsWith('/admin')) set('X-Robots-Tag', 'noindex, nofollow')
+    if (env.COLLECTION_ENABLED !== 'true' || /^\/(admin|screen)/.test(url.pathname)) set('X-Robots-Tag', 'noindex, nofollow')
     return response
   },
   async scheduled(controller, env) {

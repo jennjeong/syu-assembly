@@ -67,6 +67,8 @@ async function votePage(width) {
   for (const box of await page.getByRole('checkbox').all()) await box.check()
   if ([390, 1280].includes(width)) await page.screenshot({ path: `${out}vote-${width}.png`, fullPage: true })
   await page.getByRole('button', { name: '다음' }).click(); await page.getByRole('button', { name: '투표 확정' }).waitFor(); await audit(page, `${width} 투표 확정`)
+  if (width === 390) { await page.getByLabel(/현장 코드/).fill(s.venue() === '00000' ? '11111' : '00000'); await page.getByRole('button', { name: '투표 확정' }).click(); await page.getByText(/현장 코드가 다르거나/).waitFor() }
+  await page.getByLabel(/현장 코드/).fill(s.venue())
   if (width === 390) await page.screenshot({ path: `${out}vote-confirm-390.png` })
   await page.getByRole('button', { name: '투표 확정' }).click(); await page.getByText('투표를 마쳤습니다.').waitFor(); await audit(page, `${width} 투표 완료`)
   await page.reload(); await page.getByLabel('학교 이메일', { exact: true }).waitFor() // 투표하면 로그아웃된다.
@@ -89,6 +91,9 @@ try {
   await p.getByLabel('아이디').fill(ADMIN.username); await p.getByLabel('비밀번호').fill(ADMIN.password); await p.getByLabel(/인증 앱/).fill(totp()); await p.getByRole('button', { name: '로그인' }).click()
   await p.getByRole('heading', { name: '투표 설정' }).waitFor()
   for (const w of [1280, 390, 320]) { await p.setViewportSize({ width: w, height: 900 }); await audit(p, `${w} 관리자`); if (w > 320) await p.screenshot({ path: `${out}admin-${w}.png`, fullPage: true }) }
+  await p.getByRole('button', { name: '현장 코드 화면 열기' }).click(); await p.getByText(s.venue()).or(p.getByText(s.venue(-1))).waitFor()
+  for (const [w, h] of [[1920, 1080], [1280, 720], [390, 780]]) { await p.setViewportSize({ width: w, height: h }); await audit(p, `${w} 현장 코드`); assert.ok(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${w} 현장 코드가 한 화면에 들어와야 함`); await p.screenshot({ path: `${out}screen-${w}.png` }) }
+  await p.setViewportSize({ width: 1280, height: 900 }); await p.goto(base + '/admin'); await p.getByRole('heading', { name: '투표 설정' }).waitFor()
   // 달력: 화살표로 다음 날, 23:59를 골라 저장하면 한국 시간으로 저장된다.
   const closes = await s.db.prepare('SELECT voteCloses FROM settings').first('voteCloses'), kst = new Date(closes + 9 * 3_600_000)
   await p.getByRole('button', { name: /투표 종료/ }).click()

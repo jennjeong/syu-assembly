@@ -3,6 +3,7 @@ import { MINUTE, allow, digest, readBody, reply, setCookie, validPost } from './
 import { live, type Tally } from './live'
 import { COOKIE, account } from './school'
 import { getSettings, phaseOf, type Phase } from './state'
+import { venueOk } from './venue'
 type Env = Cloudflare.Env
 export type Choice = keyof Tally
 export type VoteStatus = Tally & { phase: Phase; opens: number | null; closes: number | null; goal: number; login: boolean; voted: boolean }
@@ -34,6 +35,7 @@ export async function vote(req: Request, env: Env) {
   if (choice !== 'yes' && choice !== 'no') return reply({ error: '찬성과 반대 가운데 하나를 골라 주세요.' }, 400)
   if (body?.student !== true || body.agree !== true || body.sensitive !== true || body.transfer !== true) return reply({ error: '필수 동의 항목을 모두 확인해 주세요.' }, 400)
   if (phaseOf(env, await getSettings(env)) !== 'open') return reply({ error: '지금은 투표를 받지 않습니다.' }, 403)
+  if (!await venueOk(env, body.venue)) return reply({ error: '현장 코드가 다르거나 시간이 지났습니다. 현장 화면에 나온 지금 코드를 입력해 주세요.' }, 422)
 
   const ballot = Number(body.ballot) || 0, privacy = Number(body.privacy) || 0, voter = await voterId(env, id), token = crypto.randomUUID()
   const mine = 'EXISTS(SELECT 1 FROM ballot_voters WHERE account=?1 AND token=?2)'
