@@ -10,5 +10,5 @@ const url = 'https://syu-assemble.com', images = [{ url: url + '/og.jpg', width:
 export const metadata: Metadata = { title, description, icons: '/icon.svg', openGraph: { title, description, url, images, locale: 'ko_KR', type: 'website' }, twitter: { card: 'summary_large_image', title, description, images } }
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#131c2e' }
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="ko"><body>{children}</body></html>
+  return <html lang="ko"><body><link rel="preload" href="/fonts/myeongjo-regular.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />{children}</body></html>
 }
