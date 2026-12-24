@@ -1,11 +1,12 @@
 'use client'
+import { show } from '../dialog'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 type Question = { title: string; text: string; ok: string; word?: string }
 // 되돌릴 수 없는 작업을 확인한다. word가 있으면 똑같이 입력해야 진행된다.
 export function useAsk() {
   const box = useRef<HTMLDialogElement>(null), done = useRef<(v: boolean) => void>(undefined), [q, setQ] = useState<Question>()
-  useEffect(() => { if (q) box.current?.showModal() }, [q])
+  useEffect(() => { if (q) show(box.current) }, [q])
   const ask = useCallback((question: Question) => new Promise<boolean>(r => { done.current = r; setQ(question) }), [])
   const finish = (v: boolean) => { done.current?.(v); done.current = undefined; box.current?.close() }
   const view = q && <dialog ref={box} aria-labelledby="ask-title" onClose={() => { finish(false); setQ(undefined) }}>

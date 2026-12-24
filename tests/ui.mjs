@@ -41,6 +41,8 @@ async function audit(page, where) {
     return bad.map(b => where + ': ' + b)
   }, where)))
 }
+/** 창을 열어도 누르지 않은 단추가 저절로 골라지지 않아야 한다. 사파리는 골라진 단추에 테두리를 그린다. */
+async function quiet(page, where) { const on = await page.evaluate(() => document.activeElement.tagName + ' ' + getComputedStyle(document.activeElement).outlineStyle); if (on !== 'DIALOG none') problems.push(`${where}: 저절로 골라진 곳 ${on}`) }
 const dialog = p => p.locator('dialog[open]')
 
 async function flow(width) {
@@ -51,7 +53,7 @@ async function flow(width) {
   // 넓은 화면은 머리글의 항목을, 좁은 화면은 메뉴를 쓴다.
   const wide = width >= 1200, menu = page.getByRole('button', { name: '메뉴', exact: true }), nav = page.getByRole('navigation', { name: '바로가기' })
   assert.equal(await menu.isVisible(), !wide); assert.equal(await nav.isVisible(), wide)
-  if (!wide) { await menu.click(); await audit(page, `${width} 메뉴`); await d.getByRole('link', { name: '참여 순서' }).click() }
+  if (!wide) { await menu.click(); await quiet(page, `${width} 메뉴`); if (width === 390) await page.screenshot({ path: `${out}menu-390.png` }); await audit(page, `${width} 메뉴`); await page.keyboard.press('Tab'); assert.equal(await page.evaluate(() => document.activeElement.matches(':focus-visible') && document.activeElement.textContent), '메뉴 닫기', '키보드로는 첫 단추부터 테두리가 보임'); await d.getByRole('link', { name: '참여 순서' }).click() }
   // 메뉴로 이동하면 앞 구역은 보이지 않고 제목이 머리글 아래에 보인다.
   for (const name of ['투표 안건', '참여 순서', '투표 현황', '익명 처리', '투표 일정', '자주 묻는 질문']) {
     if (wide) { await page.evaluate(() => scrollBy({ top: -60, behavior: 'instant' })); await nav.getByRole('link', { name }).click() } else { await menu.click(); await d.getByRole('link', { name }).click() }
@@ -65,7 +67,7 @@ async function flow(width) {
   await audit(page, `${width} 처리방침`)
   assert.ok(await d.evaluate(e => { e.scrollTo(0, 1e6); return e.scrollTop > 0 }), '모달 내부 스크롤')
   await page.getByLabel('닫기').click()
-  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await page.getByRole('button', { name: '공유하기' }).click(); await audit(page, `${width} 공유`)
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await page.getByRole('button', { name: '공유하기' }).click(); await quiet(page, `${width} 공유`); await audit(page, `${width} 공유`)
   await d.getByRole('button', { name: '링크 복사' }).click(); await d.getByText(/복사했습니다/).waitFor(); await page.keyboard.press('Escape')
   await page.goto(base + '/privacy', { waitUntil: 'networkidle' }); await audit(page, `${width} /privacy`)
   // 흰 바탕은 입장 QR에만 쓴다.

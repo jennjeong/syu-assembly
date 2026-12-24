@@ -5,6 +5,7 @@ import type { Doc } from '@/lib/docs'
 import type { VoteStatus } from '@/lib/vote'
 import { ASSEMBLY, CHOICE, CHOICES, OPERATOR, HOST, POLL, type Poll } from '@/lib/site'
 import { api } from './api'
+import { show } from './dialog'
 import { Document, agenda, effective } from './document'
 import { Ground } from './ground'
 import { useLive } from './live'
@@ -78,12 +79,12 @@ export function Home({ initial, docs, notice, privacy }: { initial: VoteStatus; 
 
   function open(next: Modal) {
     setMsg(''); setModal(next)
-    if (!dialog.current?.open) dialog.current?.showModal()
+    show(dialog.current)
     dialog.current?.scrollTo(0, 0)
   }
   function openMenu() {
     setHere(sections.findLast(([, id]) => document.getElementById(id)!.getBoundingClientRect().top <= innerHeight / 3)?.[1] ?? '')
-    menu.current?.showModal()
+    show(menu.current)
   }
 
   const { polls, goal } = status, url = typeof location === 'undefined' ? '' : location.origin, every = (p: string) => polls.every(x => x.phase === p), some = (p: string) => polls.some(x => x.phase === p)

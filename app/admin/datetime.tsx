@@ -1,4 +1,5 @@
 'use client'
+import { show } from '../dialog'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react'
 
@@ -18,7 +19,7 @@ export function DateTime({ name, title, value: initial }: { name: string; title:
   function open() {
     const now = parse(new Date(Date.now() + 9 * 3_600_000).toISOString())
     setToday(now); setDay(value ? parse(value) : now); setHour(value.slice(11, 13) || '00'); setMinute(value.slice(14, 16) || '00')
-    box.current?.showModal()
+    show(box.current)
   }
   function keys(e: KeyboardEvent) {
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key], month = { PageUp: -1, PageDown: 1 }[e.key]

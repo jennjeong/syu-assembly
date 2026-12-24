@@ -68,7 +68,9 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
 
   h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.025em;text-wrap:balance}
   h2{font-size:var(--h2);line-height:1.35}
-  h3{font-size:1.12rem;line-height:1.5}
+  /* 본문과 크기가 비슷한 강조 글씨는 굵기만으로 구분되지 않으므로 색도 본문보다 밝게 한다. */
+  h3{font-size:1.32rem;line-height:1.45}
+  h3,strong,.facts dt,.figure b,.tally li b,.hero dd,.box,[open]>summary{font-weight:700;color:var(--cream)}
   p,ul,ol,dl,dd{margin:0;padding:0}
   ul,ol{list-style:none}
   button,input{font:inherit;letter-spacing:inherit;color:inherit;border-radius:0}
@@ -78,7 +80,7 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   :is(.paper,.sheet) :focus-visible{outline-offset:4px}
 
   /* 이름표, 단추 */
-  :is(.tag,.which,.step){color:var(--dim);font-size:1.06rem;font-weight:700;line-height:1.5}
+  :is(.tag,.which,.step){color:var(--cream);font-size:1.12rem;font-weight:700;line-height:1.5}
   .go{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 38px;border:1px solid;background:rgb(237 230 216/.1);font-size:1.1rem;font-weight:700;text-decoration:none;white-space:nowrap;transition:background .15s}
   .go:hover{background:rgb(237 230 216/.2)}
   .go:active{opacity:.8}
@@ -119,7 +121,7 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   .hero dl{display:grid;gap:4px;margin:24px 0}
   .hero dl div{display:flex;align-items:baseline;gap:16px}
   .hero dt{flex:none;width:72px;font-size:1rem;color:var(--mute);white-space:nowrap}
-  .hero dd{font-size:1.15rem;font-weight:700}
+  .hero dd{font-size:1.15rem}
   .phase{margin-top:12px;max-width:21em;color:var(--dim);font-size:1rem;line-height:1.6}
   .soft{margin-top:12px;color:var(--dim)}
 
@@ -137,7 +139,6 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
 
   .two{display:grid;gap:36px}
   .two header p{margin-top:18px;color:var(--dim)}
-  .steps h3,.keep h3,.faq h3{color:var(--dim)}
   .steps ol{margin-top:8px}
   .steps>div+div{margin-top:40px}
   .steps li{display:grid;grid-template-columns:28px 1fr;gap:0 8px;padding:22px 0;border-top:1px solid var(--hair)}
@@ -185,8 +186,12 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   .days [data-main]:before{background:var(--cream)}
   .facts{display:grid;gap:0 80px;margin-top:40px}
   .facts div{padding:22px 0;border-top:1px solid var(--hair)}
-  .facts dt{font-weight:700}
+  .facts dt{margin-bottom:4px;font-size:1.25rem;line-height:1.45}
   .facts dd{color:var(--dim)}
+  /* 항목 아래의 안내 문단 */
+  #notice>.soft{max-width:44em;margin-top:28px}
+  #notice>.facts+.soft{margin-top:clamp(28px,3vw,40px)}
+  .facts{padding-bottom:clamp(20px,2vw,28px);border-bottom:1px solid var(--hair)}
 
   /* 자주 묻는 질문 */
   .faq>h2{margin-bottom:24px}
@@ -195,7 +200,6 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   summary{display:flex;justify-content:space-between;gap:24px;padding:16px 0;font-size:1.15rem;line-height:1.5;list-style:none;cursor:pointer}
   summary::-webkit-details-marker{display:none}
   summary svg{flex:none;margin:5px 2px;color:var(--dim)}
-  [open]>summary{font-weight:700}
   [open]>summary svg path:last-child{opacity:0}
   details p{padding-bottom:26px;color:var(--dim)}
   .turn{width:20px;height:20px}
@@ -207,6 +211,7 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   .org .text{color:var(--dim)}
 
   /* 메뉴 */
+  dialog:focus{outline:0}
   dialog{border:0;color:inherit;overscroll-behavior:contain}
   dialog::backdrop{background:rgb(19 28 46/.62)}
   .menu{margin:0 0 0 auto;width:min(635px,100vw);max-width:none;height:100dvh;max-height:none;padding:0;background:var(--ink-2);color:var(--cream)}
@@ -243,6 +248,8 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   .lead .rest{margin:0;font-size:1.05rem}
   .booth .paper{scroll-margin-top:12px;padding:clamp(24px,3vw,32px) 0 28px;border-top:1px solid var(--hair);width:100%;min-width:0}
   .paper h2{font-size:clamp(1.65rem,2.8vw,2.3rem);line-height:1.36}
+  .paper p:not(.tag,.step),.lead .rest p{color:var(--dim)}
+  .paper [role=status] :is(p,*){color:inherit}
   .paper form>p,.paper h2+p{margin-top:12px}
   .step{margin-bottom:4px}
   label{display:block;margin-top:24px;font-weight:600}
@@ -270,7 +277,8 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   .box{display:flex;gap:12px;align-items:flex-start;padding:6px 0;margin-top:14px;font-size:1.05rem;line-height:1.6;cursor:pointer}
   .box input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--cream)}
   .consent{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-top:22px;padding:14px 0;border-block:1px solid var(--hair);font-size:1rem;line-height:1.6}
-  .consent dt{color:var(--dim);white-space:nowrap}
+  .consent dd{color:var(--dim)}
+  .consent dt{color:var(--mute);white-space:nowrap}
   .consent dd{overflow-wrap:anywhere}
   .consent+.box{margin-top:8px}
   .fine{margin-top:14px;font-size:1rem;line-height:1.65;color:var(--dim)}
