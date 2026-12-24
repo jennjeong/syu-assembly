@@ -36,7 +36,7 @@ export const ballotVoters = sqliteTable('ballot_voters', {
   account: text().primaryKey(), token: text().notNull(), consentVersion: text().notNull(),
 })
 export const ballotCounts = sqliteTable('ballot_counts', {
-  choice: text().primaryKey(), votes: integer().notNull(), // yes | no
+  choice: text().primaryKey(), votes: integer().notNull(), // yes | no | abstain
 })
 // 아래 통계에는 개인을 식별할 수 있는 값을 저장하지 않는다.
 export const mailStats = sqliteTable('mail_stats', {

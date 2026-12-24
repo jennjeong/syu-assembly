@@ -1,7 +1,7 @@
 /* 참여자가 보는 화면(첫 화면, 투표, 처리방침, 현장 코드). 규칙은 모두 .night 아래에 둔다. */
 /* 전체 한글 파일은 사용 글자 모음(myeongjo.woff2)에 없는 글자가 나올 때만 내려받는다. */
 @font-face{font-family:Myeongjo;src:url(/fonts/myeongjo-full.woff2) format("woff2");font-display:swap;unicode-range:U+AC00-D7A3}
-@font-face{font-family:Myeongjo;src:url(/fonts/myeongjo.woff2) format("woff2");font-display:swap;unicode-range:U+AC00-AC01,U+AC04,U+AC08,U+AC10,U+AC12,U+AC19,U+AC1C,U+AC70,U+AC74,U+AC80,U+AC83,U+AC8C,U+ACA8-ACA9,U+ACAC,U+ACB0,U+ACBD,U+ACC4,U+ACE0,U+ACE8,U+ACF3,U+ACF5,U+ACFC,U+AD00,U+AD11,U+AD50,U+AD6C-AD6D,U+AD74,U+AD8C,U+ADDC,U+ADF8,U+ADFC,U+AE00,U+AE08,U+AE30,U+AE34,U+AE38,U+AE41,U+AE4C,U+AEBC,U+AED8,U+AF2D,U+AFB8,U+AFBC,U+AFC0,U+AFD4,U+B00C,U+B010,U+B014,U+B01C-B01D,U+B05D,U+B098,U+B09C,U+B0A0,U+B0A8-B0A9,U+B0AC,U+B0B4,U+B0B8,U+B0BC,U+B0C5,U+B0C8,U+B123-B124,U+B137,U+B144,U+B204,U+B208,U+B20C,U+B274,U+B290,U+B294,U+B2A5-B2A6,U+B2C8,U+B2D9,U+B2E4,U+B2E8,U+B2EB-B2EC,U+B2F4,U+B2F9,U+B300,U+B354,U+B370,U+B3C4,U+B3CC,U+B3D9,U+B418,U+B41C,U+B428-B429,U+B450,U+B454,U+B4A4,U+B4DC,U+B4E0,U+B4E4,U+B4F1,U+B514,U+B530,U+B54C,U+B5A4,U+B5BB,U+B610-B611,U+B73B,U+B744,U+B77C-B77D,U+B78C,U+B790,U+B798,U+B7A8,U+B7EC,U+B7F0,U+B824-B825,U+B85C-B85D,U+B860,U+B864,U+B86D,U+B8CC,U+B8E8,U+B8F0,U+B958,U+B974,U+B978,U+B97C,U+B984-B985,U+B9AC,U+B9B0,U+B9B4,U+B9BC-B9BD,U+B9C1,U+B9C8-B9C9,U+B9CC,U+B9D0,U+B9DE,U+B9E1,U+B9FA,U+BA38,U+BA3C,U+BA48,U+BA54,U+BA70,U+BA74,U+BA85,U+BAA8-BAA9,U+BABB,U+BB34,U+BB38,U+BB3B,U+BBC0,U+BBF8,U+BBFC,U+BC00,U+BC14,U+BC16,U+BC18,U+BC1B-BC1D,U+BC29,U+BC30,U+BC84,U+BC88,U+BC94-BC95,U+BCA0,U+BCC0,U+BCC4,U+BCF4-BCF5,U+BCF8,U+BCFC,U+BD80,U+BD84,U+BD88,U+BE0C,U+BE44,U+BE5B,U+BE60,U+BE68,U+C0AC-C0AD,U+C0B0,U+C0B4,U+C0BC,U+C0C1,U+C0C8-C0C9,U+C0DD,U+C11C-C11D,U+C120,U+C124,U+C131,U+C138,U+C13C,U+C140,U+C158,U+C18C-C18D,U+C190,U+C1A1,U+C218,U+C21C,U+C22B,U+C27D,U+C2A4,U+C2B5,U+C2B9,U+C2DC-C2DD,U+C2E0,U+C2E4,U+C2ED,U+C4F0,U+C4F4,U+C4F8,U+C501,U+C544,U+C548,U+C54A,U+C54C,U+C554,U+C558-C559,U+C55E,U+C560,U+C571,U+C57C-C57D,U+C591,U+C5B4,U+C5B8,U+C5BC,U+C5C5-C5C8,U+C5D0,U+C5EC-C5ED,U+C5F0,U+C5F4,U+C601,U+C605,U+C608,U+C624,U+C628,U+C62C,U+C640,U+C644,U+C678,U+C694,U+C6A9,U+C6B0,U+C6B4,U+C6C0-C6C1,U+C6C3,U+C6CC,U+C6D0,U+C6D4,U+C6E0,U+C6E8,U+C6F9,U+C704,U+C720-C721,U+C728,U+C73C,U+C740,U+C744,U+C74C,U+C751,U+C758,U+C774-C775,U+C778,U+C77C-C77D,U+C784-C785,U+C788,U+C790-C791,U+C7A0,U+C7A5,U+C7AC,U+C7C1,U+C800-C801,U+C804,U+C808,U+C810-C811,U+C815,U+C81C,U+C870-C871,U+C874,U+C885,U+C8FC,U+C900,U+C904,U+C911,U+C989,U+C99D,U+C9C0-C9C1,U+C9C4,U+C9C8,U+C9D0-C9D1,U+C9DC,U+C9F8,U+CABD,U+CC0D,U+CC28,U+CC2C,U+CC30,U+CC38,U+CC3E,U+CC44-CC45,U+CC98,U+CC9C,U+CCA0,U+CCAB,U+CCAD,U+CCB4,U+CCE4,U+CD08,U+CD1D,U+CD5C,U+CD94,U+CD98,U+CD9C,U+CDA4,U+CDB0,U+CDC4,U+CDE8,U+CE58,U+CE5C,U+CE60,U+CE68-CE69,U+CE74,U+CF1C,U+CF54,U+CFE0,U+D06C,U+D070,U+D07C,U+D0A4,U+D0C0-D0C1,U+D0C4,U+D0DC-D0DD,U+D130,U+D1A0-D1A1,U+D1B5,U+D22C,U+D2B8-D2B9,U+D30C,U+D328,U+D398,U+D3BC,U+D3C9,U+D3EC,U+D45C,U+D504,U+D53C-D53D,U+D544,U+D558-D559,U+D55C,U+D560,U+D568-D569,U+D56D,U+D574-D575,U+D588-D589,U+D5A5,U+D5C8,U+D5D8,U+D604,U+D638,U+D640,U+D64D,U+D654-D655,U+D658,U+D65C,U+D669,U+D68C,U+D69F,U+D6A8,U+D6C4,U+D734,U+D750,U+D765,U+D76C,U+D788,U+D78C}
+@font-face{font-family:Myeongjo;src:url(/fonts/myeongjo.woff2) format("woff2");font-display:swap;unicode-range:U+AC00-AC01,U+AC04,U+AC08,U+AC10,U+AC12,U+AC19,U+AC1C,U+AC70,U+AC74,U+AC80,U+AC83,U+AC8C,U+ACA8-ACA9,U+ACAC,U+ACB0,U+ACBD,U+ACC4,U+ACE0,U+ACE8,U+ACF3,U+ACF5,U+ACFC,U+AD00,U+AD11,U+AD50,U+AD6C-AD6D,U+AD74,U+AD8C,U+ADDC,U+ADF8,U+ADFC,U+AE00,U+AE08,U+AE30,U+AE34,U+AE38,U+AE41,U+AE4C,U+AEBC,U+AED8,U+AF2D,U+AFB8,U+AFBC,U+AFC0,U+AFD4,U+B00C,U+B010,U+B014,U+B01C-B01D,U+B05D,U+B098,U+B09C,U+B0A0,U+B0A8-B0A9,U+B0AC,U+B0B4,U+B0B8,U+B0BC,U+B0C5,U+B0C8,U+B123-B124,U+B137,U+B144,U+B204,U+B208,U+B20C,U+B274,U+B290,U+B294,U+B2A5-B2A6,U+B2C8,U+B2D9,U+B2E4,U+B2E8,U+B2EB-B2EC,U+B2F4,U+B2F9,U+B300,U+B354,U+B370,U+B3C4,U+B3CC,U+B3D9,U+B418,U+B41C,U+B428-B429,U+B450,U+B454,U+B4A4,U+B4DC,U+B4E0,U+B4E4,U+B4F1,U+B514,U+B530,U+B54C,U+B5A4,U+B5BB,U+B610-B611,U+B73B,U+B744,U+B77C-B77D,U+B78C,U+B790,U+B798,U+B7A8,U+B7EC,U+B7F0,U+B7FC,U+B824-B825,U+B85C-B85D,U+B860,U+B864,U+B86D,U+B8CC,U+B8E8,U+B8F0,U+B958,U+B974,U+B978,U+B97C,U+B984-B985,U+B9AC,U+B9B0,U+B9B4,U+B9BC-B9BD,U+B9C1,U+B9C8-B9C9,U+B9CC,U+B9D0,U+B9DE,U+B9E1,U+B9FA,U+BA38,U+BA3C,U+BA48,U+BA54,U+BA70,U+BA74,U+BA85,U+BAA8-BAA9,U+BABB,U+BB34,U+BB38,U+BB3B,U+BBC0,U+BBF8,U+BBFC,U+BC00,U+BC14,U+BC16,U+BC18,U+BC1B-BC1D,U+BC29,U+BC30,U+BC84,U+BC88,U+BC94-BC95,U+BCA0,U+BCC0,U+BCC4,U+BCF4-BCF5,U+BCF8,U+BCFC,U+BD80,U+BD84,U+BD88-BD89,U+BE0C,U+BE44,U+BE5B,U+BE60,U+BE68,U+C0AC-C0AD,U+C0B0,U+C0B4,U+C0BC,U+C0C1,U+C0C8-C0C9,U+C0DD,U+C11C-C11D,U+C120,U+C124,U+C131,U+C138,U+C13C,U+C140,U+C149,U+C158,U+C18C-C18D,U+C190,U+C1A1,U+C218,U+C21C,U+C22B,U+C27D,U+C2A4,U+C2B5,U+C2B9,U+C2DC-C2DD,U+C2E0,U+C2E4,U+C2ED,U+C4F0,U+C4F4,U+C4F8,U+C501,U+C544,U+C548,U+C54A,U+C54C,U+C554,U+C558-C559,U+C55E,U+C560,U+C571,U+C57C-C57D,U+C591,U+C5B4,U+C5B8,U+C5BC,U+C5C5-C5C8,U+C5D0,U+C5EC-C5ED,U+C5F0,U+C5F4,U+C601,U+C605,U+C608,U+C624,U+C628,U+C62C,U+C640,U+C644,U+C678,U+C694,U+C6A9,U+C6B0,U+C6B4,U+C6C0-C6C1,U+C6C3,U+C6CC,U+C6D0,U+C6D4,U+C6E0,U+C6E8,U+C6F9,U+C704,U+C720-C721,U+C728,U+C73C,U+C740,U+C744,U+C74C,U+C751,U+C758,U+C774-C775,U+C778,U+C77C-C77D,U+C784-C785,U+C788,U+C790-C791,U+C7A0,U+C7A5,U+C7AC,U+C7C1,U+C800-C801,U+C804,U+C808,U+C810-C811,U+C815,U+C81C,U+C870-C871,U+C874,U+C885,U+C8FC,U+C900,U+C904,U+C911,U+C989,U+C99D,U+C9C0-C9C1,U+C9C4,U+C9C8,U+C9D0-C9D1,U+C9DC,U+C9F8,U+CABD,U+CC0D,U+CC28,U+CC2C,U+CC30,U+CC38,U+CC3E,U+CC44-CC45,U+CC98,U+CC9C,U+CCA0,U+CCAB,U+CCAD,U+CCB4,U+CCE4,U+CD08,U+CD1D,U+CD5C,U+CD94,U+CD98,U+CD9C,U+CDA4,U+CDB0,U+CDC4,U+CDE8,U+CE58,U+CE5C,U+CE60,U+CE68-CE69,U+CE74,U+CF1C,U+CF54,U+CFE0,U+D06C,U+D070,U+D07C,U+D0A4,U+D0C0-D0C1,U+D0C4,U+D0DC-D0DD,U+D130,U+D1A0-D1A1,U+D1B5,U+D22C,U+D2B8-D2B9,U+D30C,U+D328,U+D398,U+D3BC,U+D3C9,U+D3EC,U+D45C,U+D504,U+D53C-D53D,U+D544,U+D558-D559,U+D55C,U+D560,U+D568-D569,U+D56D,U+D574-D575,U+D588-D589,U+D5A5,U+D5C8,U+D5D8,U+D604,U+D638,U+D640,U+D64D,U+D654-D655,U+D658,U+D65C,U+D669,U+D68C,U+D69F,U+D6A8,U+D6C4,U+D734,U+D750,U+D765,U+D76C,U+D788,U+D78C}
 @font-face{font-family:Figures;src:url(/fonts/instrument.woff2) format("woff2");font-display:swap;unicode-range:U+25,U+2C,U+2E,U+30-3A,U+41-5A,U+61-7A,U+B7}
 html:has(.night){background:#131c2e;scroll-padding-top:0;scrollbar-color:#4a5877 #131c2e}
 /* 움직이지 않는 배경. 움직임을 줄인 기기나 WebGL을 못 쓰는 기기에서 그대로 보인다. */
@@ -172,14 +172,16 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   .count{text-align:center}
   .count h2{margin-top:20px}
   .tally{margin-top:clamp(28px,4vw,56px)}
-  .tally dl{display:grid;grid-template-columns:1fr 1fr;text-align:left}
-  .tally dl div+div{text-align:right}
+  .tally dl{display:grid;grid-template-columns:repeat(3,1fr);text-align:left}
+  .tally dl div:nth-child(2){text-align:center}
+  .tally dl div:nth-child(3){text-align:right}
   .tally dt{font-size:1.05rem;font-weight:600}
-  .tally b{display:block;font:400 clamp(3.2rem,12vw,10.5rem)/1.08 var(--serif);letter-spacing:-.05em}
+  .tally b{display:block;font:400 clamp(1.65rem,8.4vw,8.4rem)/1.12 var(--serif);letter-spacing:-.05em}
   .tally small{font-size:1rem;color:var(--dim)}
   .tally svg{display:block;width:100%;height:3px;margin-top:18px}
   .tally rect{fill:var(--hair)}
   .tally .yes{fill:var(--cream)}
+  .tally .no{fill:#96979c}
   .meter{display:grid;gap:10px;margin-top:34px;text-align:left}
   .meter strong{font:400 1.7rem/1 var(--serif);margin-left:4px}
   progress{appearance:none;display:block;width:100%;height:3px;border:0;background:var(--hair);overflow:hidden}
@@ -189,7 +191,7 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   .soft{margin-top:16px;color:var(--dim)}
   .count.small{padding-block:20px 90px;max-width:1080px}
   .count.small h2{font-size:clamp(1.4rem,2.4vw,2rem)}
-  .count.small .tally b{font-size:clamp(2.6rem,6vw,4.6rem)}
+  .count.small .tally b{font-size:clamp(1.65rem,8.4vw,4.6rem)}
 
   /* 익명 처리: 이름도 얼굴도 없는 자리 */
   .secret{text-align:center}
@@ -255,8 +257,8 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   .otp:not(:placeholder-shown){font:400 2.1rem/1 var(--serif);letter-spacing:.32em}
   .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 28px;margin-top:12px}
   .ballot{margin-top:20px;border:1px solid}
-  .ballot label{position:relative;display:grid;grid-template-columns:1fr clamp(84px,24%,120px);margin:0;min-height:112px;cursor:pointer}
-  .ballot label+label{border-top:1px solid}
+  .ballot>*{position:relative;display:grid;grid-template-columns:1fr clamp(84px,24%,120px);margin:0;min-height:112px;cursor:pointer}
+  .ballot>*+*{border-top:1px solid}
   /* 고르기 전에 한쪽만 달라 보이지 않도록 마우스를 올려도 색을 바꾸지 않는다. */
   .ballot label:has(:focus-visible){outline:2px dashed var(--graphite);outline-offset:4px}
   .ballot input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
@@ -264,8 +266,9 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   .ballot b{display:block;font:400 2.1rem/1.25 var(--serif);letter-spacing:.06em}
   .ballot small{display:block;margin-top:4px;font-size:.94rem;font-weight:400;line-height:1.5;color:var(--muted)}
   .ballot i{display:grid;place-items:center;border-left:1px solid}
-  .stamp{width:62px;height:62px;color:var(--seal);rotate:-14deg}
+  .stamp{width:66px;height:66px;color:#d3201f;rotate:-6deg}
   .ballot .stamp{opacity:0;scale:1.6}
+  .ballot.picked .stamp{opacity:1;scale:1}
   .ballot :checked~i .stamp{opacity:1;scale:1;transition:scale .18s cubic-bezier(.3,1.5,.6,1),opacity .06s}
   .box{display:flex;gap:12px;align-items:flex-start;padding:6px 0;margin-top:14px;font-size:.98rem;line-height:1.6;cursor:pointer}
   .box input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--ink)}
@@ -278,7 +281,8 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   .over .stamp{width:96px;height:96px;margin-bottom:16px}
   .paper .tally rect,.paper progress{fill:#d6ccb7;background:#d6ccb7}
   .paper .tally .yes{fill:var(--ink)}
-  .paper .tally b{font-size:clamp(2.6rem,9vw,4rem)}
+  .paper .tally .no{fill:#83807a}
+  .paper .tally b{font-size:clamp(1.5rem,7.2vw,3.2rem)}
   .paper .tally small{color:var(--muted)}
   .paper progress::-webkit-progress-bar{background:#d6ccb7}
   .paper progress::-webkit-progress-value{background:var(--ink)}
@@ -314,9 +318,10 @@ radial-gradient(21.8vw 17.2vh at 100.5% 14.8%,rgb(28 39 64/1) 0%,rgb(28 39 64/0.
   @media(min-width:800px){
     .foot{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:32px}
     footer .foot{align-items:center;justify-content:flex-start}
-    .sides{grid-template-columns:1fr 1fr;border-top:1px solid}
+    .sides{grid-template-columns:repeat(3,1fr);border-top:1px solid}
     .sides div{border:0;padding:26px 0 30px}
     .ask .rest{margin-top:36px}
+    .sides div{padding-right:20px}
     .sides div+div{border-left:1px solid;padding-left:var(--pad)}
     /* 설명은 제목 아래에, 숫자와 단위는 줄 끝에 맞춰 위아래로 쌓는다. */
     .big details>div{grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:40px}

@@ -113,6 +113,13 @@
       "when": 1798038696787,
       "tag": "0015_admin_otp_only",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1798038697787,
+      "tag": "0016_abstain",
+      "breakpoints": true
     }
   ]
 }

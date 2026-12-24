@@ -6,7 +6,7 @@ const HOUR = DAY / 24
 const using = (options, fn) => async () => { const s = await start(options); try { await fn(s) } finally { await s.stop() } }
 const window = (s, from, to) => s.db.prepare('UPDATE settings SET voteOpens=?,voteCloses=?').bind(Date.now() + from, Date.now() + to).run()
 const state = async (s, cookie) => (await s.call('/api/vote', { cookie })).json
-const tally = async s => { const { yes, no } = await state(s); return { yes, no } }
+const tally = async s => { const { yes, no, abstain } = await state(s); return { yes, no, abstain } }
 const connect = async (s, headers = { Origin: 'http://localhost' }) => {
   const res = await s.mf.dispatchFetch('http://localhost/api/live', { headers: { Upgrade: 'websocket', ...headers } })
   if (!res.webSocket) return { status: res.status }
@@ -38,7 +38,7 @@ test('시각을 정하지 않으면 관리자가 시작하고 끝낼 때까지 �
   assert.equal((await send({ action: 'settings', opens: (await state(s)).opens, closes: null, goal: 5384 })).status, 200); assert.equal((await state(s)).opens % 60_000, 0)
   assert.equal((await send({ action: 'finish' })).status, 200); assert.equal((await state(s)).phase, 'closed')
   assert.equal((await send({ action: 'begin' })).status, 409); assert.equal((await send({ action: 'finish' })).status, 409)
-  await s.cron(); assert.equal(await s.count('ballot_voters'), 0); assert.deepEqual(await tally(s), { yes: 1, no: 0 }); ws.close()
+  await s.cron(); assert.equal(await s.count('ballot_voters'), 0); assert.deepEqual(await tally(s), { yes: 1, no: 0, abstain: 0 }); ws.close()
 }))
 test('시작 전, 일시정지, 종료 후에는 받지 않음', using({}, async s => {
   const c = await s.login('a@syuin.ac.kr')
@@ -56,27 +56,27 @@ test('한 계정 한 표, 동시 요청과 선택 변경도 막음', using({}, a
   await s.db.prepare('DELETE FROM request_limits').run()
   const again = await s.login('a@syuin.ac.kr')
   assert.equal((await state(s, again)).voted, true); assert.equal((await s.cast(again, 'no')).status, 409)
-  const t = await tally(s); assert.equal(t.yes + t.no, 1); assert.equal(await s.count('ballot_voters'), 1)
+  const t = await tally(s); assert.equal(t.yes + t.no + t.abstain, 1); assert.equal(await s.count('ballot_voters'), 1)
 }))
 test('여러 명이 한꺼번에 투표해도 합계가 정확함', using({}, async s => {
   const cookies = []
   for (let i = 0; i < 30; i++) cookies.push(await s.login(`v${i}@syuin.ac.kr`, { ip: '198.51.100.' + i }))
-  const rs = await Promise.all(cookies.map((c, i) => s.cast(c, i % 3 ? 'yes' : 'no')))
-  assert.ok(rs.every(r => r.status === 200)); assert.deepEqual(await tally(s), { yes: 20, no: 10 })
+  const rs = await Promise.all(cookies.map((c, i) => s.cast(c, ['no', 'yes', 'yes', 'abstain', 'yes'][i % 5])))
+  assert.ok(rs.every(r => r.status === 200)); assert.deepEqual(await tally(s), { yes: 18, no: 6, abstain: 6 })
 }))
 test('인증, 출처, 동의, 문서 버전, 선택값 확인', using({}, async s => {
   const c = await s.login('a@syuin.ac.kr')
   assert.equal((await s.cast(undefined, 'yes')).status, 401)
   assert.equal((await s.call('/api/vote', { cookie: c, headers: { origin: 'https://evil.test' }, body: { choice: 'yes' } })).status, 403)
   for (const k of ['student', 'agree', 'sensitive', 'transfer']) assert.equal((await s.cast(c, 'yes', { [k]: false })).status, 400)
-  for (const choice of ['', 'abstain', null, ['yes']]) assert.equal((await s.cast(c, choice)).status, 400)
+  for (const choice of ['', 'none', 'toString', null, ['yes']]) assert.equal((await s.cast(c, choice)).status, 400)
   assert.equal((await s.cast(c, 'yes', { ballot: 9 })).status, 409); assert.equal((await s.cast(c, 'yes', { privacy: 4 })).status, 409)
-  assert.deepEqual(await tally(s), { yes: 0, no: 0 }); assert.equal(await s.count('ballot_voters'), 0)
+  assert.deepEqual(await tally(s), { yes: 0, no: 0, abstain: 0 }); assert.equal(await s.count('ballot_voters'), 0)
 }))
 test('현장 코드가 맞아야 투표할 수 있고, 2분 전 코드까지만 받음', using({}, async s => {
   const c = await s.login('a@syuin.ac.kr')
   for (const venue of [undefined, '', 'abcde', s.venue(1), s.venue(-4), [s.venue()][0] + '0']) assert.equal((await s.cast(c, 'yes', { venue })).status, 422, String(venue))
-  assert.deepEqual(await tally(s), { yes: 0, no: 0 }); assert.equal(await s.count('ballot_voters'), 0)
+  assert.deepEqual(await tally(s), { yes: 0, no: 0, abstain: 0 }); assert.equal(await s.count('ballot_voters'), 0)
   assert.equal((await s.cast(c, 'yes', { venue: s.venue(-1) })).status, 200)
 }))
 test('현장 코드 화면은 관리자만 열 수 있고 관리자 권한은 없음', using({}, async s => {
@@ -97,8 +97,8 @@ test('표가 들어오면 접속 중인 모든 화면에 합계만 바로 보냄
   const a = await connect(s), b = await connect(s); assert.equal(a.status, 101)
   const c = await s.login('a@syuin.ac.kr'), d = await s.login('b@syuin.ac.kr'), before = Date.now()
   await s.cast(c, 'yes'); await a.wait(1); assert.ok(Date.now() - before < 1000)
-  await s.cast(d, 'no')
-  for (const v of [a, b]) assert.deepEqual(await v.wait(2), [{ yes: 1, no: 0 }, { yes: 1, no: 1 }])
+  await s.cast(d, 'abstain')
+  for (const v of [a, b]) assert.deepEqual(await v.wait(2), [{ yes: 1, no: 0, abstain: 0 }, { yes: 1, no: 0, abstain: 1 }])
   await s.cast(d, 'yes'); await new Promise(r => setTimeout(r, 100)); assert.equal(a.got.length, 2, '거절된 표는 보내지 않음')
   for (const h of [{}, { Origin: 'https://evil.test' }]) assert.equal((await connect(s, h)).status, 403)
   assert.equal((await s.call('/api/live')).status, 403)
@@ -114,7 +114,7 @@ test('DB 어디에도 이름, 학번, 이메일, 개인별 선택, 투표 시각
   for (const t of tables.filter(t => t !== 'documents')) dump += JSON.stringify((await s.db.prepare('SELECT * FROM ' + t).all()).results)
   assert.doesNotMatch(dump, /syuin|secret\.voter|가상 학생|2099000001|203\.0\.113/)
   const row = await s.db.prepare('SELECT * FROM ballot_voters').first()
-  assert.deepEqual({ ...row, account: 0 }, { account: 0, token: '', consentVersion: 'ballot-2/privacy-5/sensitive/transfer' })
+  assert.deepEqual({ ...row, account: 0 }, { account: 0, token: '', consentVersion: 'ballot-3/privacy-6/sensitive/transfer' })
   assert.notEqual(row.account, account, '로그인용 식별자와 달라야 함'); assert.ok(!dump.includes(account), '투표 뒤에는 로그인용 식별자가 남지 않음')
   await assert.rejects(s.db.prepare('SELECT rowid FROM ballot_voters').all(), '투표 순서가 남지 않아야 함')
 }))
@@ -122,7 +122,7 @@ test('관리자도 합계만 보고, 참여자를 조회할 수 있는 기능이
   const a = await s.admin()
   await s.cast(await s.login('a@syuin.ac.kr'), 'yes')
   const r = await s.call('/api/admin', { cookie: a }), voter = await s.db.prepare('SELECT account FROM ballot_voters').first('account')
-  assert.deepEqual([r.json.yes, r.json.no], [1, 0]); assert.ok(!r.text.includes(voter)); assert.doesNotMatch(JSON.stringify(r.json.audit), /찬성|반대|yes/)
+  assert.deepEqual([r.json.yes, r.json.no, r.json.abstain], [1, 0, 0]); assert.ok(!r.text.includes(voter)); assert.doesNotMatch(JSON.stringify(r.json.audit), /찬성|반대|기권|yes/)
   for (const action of ['roster', 'requests', 'withdraw-email', 'withdraw-request', 'purge']) assert.equal((await s.call('/api/admin', { cookie: a, body: { action, email: 'a@syuin.ac.kr' } })).status, 400, action)
   for (const p of ['/api/sign', '/api/me']) assert.equal((await s.call(p)).status, 404)
 }))
@@ -131,7 +131,7 @@ test('투표가 끝나면 투표했다는 기록은 자동 삭제하고 합계�
   await s.cast(await s.login('a@syuin.ac.kr'), 'yes'); await s.cast(await s.login('b@syuin.ac.kr'), 'no')
   await s.cron(); assert.equal(await s.count('ballot_voters'), 2, '진행 중에는 유지')
   await window(s, -HOUR, -1); await s.cron()
-  assert.equal(await s.count('ballot_voters'), 0); assert.deepEqual(await tally(s), { yes: 1, no: 1 })
+  assert.equal(await s.count('ballot_voters'), 0); assert.deepEqual(await tally(s), { yes: 1, no: 1, abstain: 0 })
   assert.match((await s.call('/vote')).text, /투표 결과/)
   assert.equal((await s.call('/api/admin', { cookie: a, body: { action: 'settings', opens: Date.now() - HOUR, closes: Date.now() + HOUR } })).status, 409, '끝난 투표 재개 불가')
 }))
@@ -156,6 +156,7 @@ test('화면에 질문, 비대위 주최 안내, 실시간 공개의 한계를 �
   for (const p of ['/', '/vote']) {
     const { text } = await s.call(p)
     assert.match(text, /조희대 대법원장 탄핵소추를 규탄하는 입장을 내는 데 찬성하십니까, 반대하십니까/); assert.match(text, /총학생회 비상대책위원회가 주최하는 공식 투표입니다/)
+    assert.match(text, /기권/); assert.doesNotMatch(text, /찬성과 반대 수|찬성 또는 반대 선택/)
     assert.doesNotMatch(text, /개인 자격|공식 투표가 아니라|소집에 찬성하십니까|명부 내려받기/)
   }
   const privacy = (await s.call('/privacy')).text

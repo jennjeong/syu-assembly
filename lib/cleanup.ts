@@ -10,7 +10,7 @@ export async function cleanup(env: Env, now = Date.now()) {
       [t, async () => (await db.prepare(`DELETE FROM ${t} WHERE expires<=?`).bind(now).run()).meta.changes]),
     ['audit_log', async () => (await db.prepare('DELETE FROM audit_log WHERE at<=?').bind(now - 730 * DAY).run()).meta.changes],
     ['job_runs', async () => (await db.prepare('DELETE FROM job_runs WHERE at<=?').bind(now - 90 * DAY).run()).meta.changes],
-    // 투표가 끝나면 투표했다는 기록을 지우고 찬성·반대 합계만 남긴다.
+    // 투표가 끝나면 투표했다는 기록을 지우고 찬성·반대·기권 합계만 남긴다.
     ['ballot_voters', async () => (await db.prepare('DELETE FROM ballot_voters WHERE EXISTS(SELECT 1 FROM settings WHERE id=1 AND voteCloses<=?)').bind(now).run()).meta.changes],
   ]
   for (const [name, run] of jobs) {

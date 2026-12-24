@@ -1,18 +1,18 @@
 import { waitUntil } from 'cloudflare:workers'
 import { MINUTE, allow, digest, readBody, reply, setCookie, validPost } from './security'
-import { live, type Tally } from './live'
+import { live } from './live'
+import { CHOICES, type Choice, type Tally } from './site'
 import { COOKIE, account } from './school'
 import { getSettings, phaseOf, type Phase } from './state'
 import { venueOk } from './venue'
 type Env = Cloudflare.Env
-export type Choice = keyof Tally
 export type VoteStatus = Tally & { phase: Phase; opens: number | null; closes: number | null; goal: number; login: boolean; voted: boolean }
 
 /** 로그인용 식별자와 다른 값을 써서, 로그인 기록과 투표 기록을 비밀키 없이 이어 볼 수 없게 한다. */
 const voterId = (env: Env, account: string) => digest(env.AUTH_SECRET!, 'voter:' + account)
 
 const COUNTS = 'SELECT choice,votes FROM ballot_counts'
-const tallyOf = (rows: { choice: Choice; votes: number }[]): Tally => ({ yes: 0, no: 0, ...Object.fromEntries(rows.map(r => [r.choice, r.votes])) })
+const tallyOf = (rows: { choice: Choice; votes: number }[]): Tally => ({ yes: 0, no: 0, abstain: 0, ...Object.fromEntries(rows.map(r => [r.choice, r.votes])) })
 export const getTally = async (env: Env) => tallyOf((await env.DB.prepare(COUNTS).all<{ choice: Choice; votes: number }>()).results)
 
 export async function getVote(req: Request, env: Env): Promise<VoteStatus> {
@@ -31,8 +31,8 @@ export async function vote(req: Request, env: Env) {
   if (!id) return reply({ error: '로그인이 만료되었습니다. 학교 이메일로 다시 인증해 주세요.', login: false }, 401)
   const body = await readBody(req), db = env.DB
   if (!await allow(env, 'vote:' + id, 20, 60 * MINUTE)) return reply({ error: '요청이 많습니다. 잠시 후 다시 시도해 주세요.' }, 429)
-  const choice = body?.choice
-  if (choice !== 'yes' && choice !== 'no') return reply({ error: '찬성과 반대 가운데 하나를 골라 주세요.' }, 400)
+  const choice = CHOICES.find(c => c === body?.choice)
+  if (!choice) return reply({ error: '찬성, 반대, 기권 가운데 하나를 골라 주세요.' }, 400)
   if (body?.student !== true || body.agree !== true || body.sensitive !== true || body.transfer !== true) return reply({ error: '필수 동의 항목을 모두 확인해 주세요.' }, 400)
   if (phaseOf(env, await getSettings(env)) !== 'open') return reply({ error: '지금은 투표를 받지 않습니다.' }, 403)
   if (!await venueOk(env, body.venue)) return reply({ error: '현장 코드가 다르거나 시간이 지났습니다. 현장 화면에 나온 지금 코드를 입력해 주세요.' }, 422)

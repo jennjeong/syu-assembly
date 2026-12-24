@@ -2,14 +2,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, CircleAlert } from 'lucide-react'
-import { percent } from '@/lib/site'
+import { CHOICE, CHOICES, percent, sum, type Tally } from '@/lib/site'
 import { ApiError, api, errorText } from '../api'
 import { useAsk } from './ask'
 import { DateTime } from './datetime'
 
 type Doc = { kind: 'notice' | 'ballot' | 'privacy'; version: number; body: string; note: string; status: string; published: number }
-type Data = {
-  phase: string; environment: string; yes: number; no: number; checks: Record<string, boolean>
+type Data = Tally & {
+  phase: string; environment: string; checks: Record<string, boolean>
   settings: { goal: number; paused: number; cleaned: number | null; voteOpens: number | null; voteCloses: number | null }
   mail: { day: string; sent: number; failed: number; error: string }[]
   jobs: { kind: string; at: number; ok: number; removed: number; detail: string }[]; documents: Doc[]; audit: { at: number; action: string; detail: string; ip: string }[]
@@ -44,18 +44,18 @@ export function Admin() {
       <label>인증 앱 번호 6자리<input name="code" className="otp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required /></label>
       <button className="primary" disabled={busy}>로그인</button></form>{status}</main>
 
-  const { settings: s, yes, no } = data
+  const { settings: s } = data, total = sum(data)
   return <main className="wrap admin">
     <div className="top"><h1>운영 관리</h1><button className="outline" onClick={() => run({ action: 'logout' }, '').then(() => setData(null))}>로그아웃</button></div>
     {status}
-    <section className="tiles">{[['상태', PHASE[data.phase]], [`참여 (${percent((yes + no), s.goal)})`, `${yes + no} / ${s.goal}명`], ['찬성', yes + '표'], ['반대', no + '표']].map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}</section>
+    <section className="tiles">{[['상태', PHASE[data.phase]], [`참여 (${percent(total, s.goal)})`, `${total} / ${s.goal}명`], ...CHOICES.map(c => [CHOICE[c], data[c] + '표'])].map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}</section>
     <section><h2>공개 준비 상태</h2><ul className="checks">{Object.entries(data.checks).map(([k, ok]) => <li key={k} className={ok ? 'ok' : ''}>{ok ? <Check size={18} aria-label="완료" /> : <CircleAlert size={18} aria-label="필요" />}{k}</li>)}</ul></section>
     <section><h2>투표 진행</h2>
       <p>{{ setup: '투표 안건과 개인정보 처리방침을 확정 게시하면 시작할 수 있습니다.', before: s.voteOpens ? `${time(s.voteOpens)}에 저절로 시작합니다. 지금 바로 시작할 수도 있습니다.` : '총회에서 투표를 시작할 때 누르세요. 기다리는 참여자의 화면이 저절로 바뀝니다.', open: '투표를 받고 있습니다. 끝나면 반드시 ‘투표 종료’를 눌러 주세요. 그래야 결과가 확정되고 투표했다는 기록이 삭제됩니다.', paused: '투표를 잠시 멈췄습니다.', closed: '투표가 끝났습니다. 다시 열 수 없습니다.' }[data.phase]}</p>
       <div className="actions">
         {(data.phase === 'setup' || data.phase === 'before') && <button className="primary" disabled={busy || data.phase === 'setup'} onClick={async () => { if (await ask({ title: '투표를 시작할까요?', text: '바로 투표를 받습니다. 한 표라도 들어오면 안건을 바꿀 수 없습니다.', ok: '시작하기' })) run({ action: 'begin' }, '투표를 시작했습니다.') }}>투표 시작</button>}
         {(data.phase === 'open' || data.phase === 'paused') && <><button className="outline" disabled={busy} onClick={() => run({ action: s.paused ? 'resume' : 'pause' }, s.paused ? '투표를 재개했습니다.' : '투표를 멈췄습니다.')}>{s.paused ? '일시정지 해제' : '투표 일시정지'}</button>
-          <button className="primary" disabled={busy} onClick={async () => { if (await ask({ title: '투표를 종료할까요?', text: `지금까지 ${yes + no}명이 투표했습니다. 종료하면 다시 열 수 없습니다.`, ok: '종료하기' })) run({ action: 'finish' }, '투표를 종료했습니다.') }}>투표 종료</button></>}
+          <button className="primary" disabled={busy} onClick={async () => { if (await ask({ title: '투표를 종료할까요?', text: `지금까지 ${total}명이 투표했습니다. 종료하면 다시 열 수 없습니다.`, ok: '종료하기' })) run({ action: 'finish' }, '투표를 종료했습니다.') }}>투표 종료</button></>}
       </div></section>
     <section><h2>투표 설정</h2>
       <form className="fields" key={`${s.voteOpens}-${s.voteCloses}-${s.goal}`} onSubmit={form(f => run({ action: 'settings', opens: fromInput(f.get('opens')), closes: fromInput(f.get('closes')), goal: Number(f.get('goal')) }, '투표 설정을 저장했습니다.'))}>
