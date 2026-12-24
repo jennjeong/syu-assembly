@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module'
 import { mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { start, totp, ADMIN } from './harness.mjs'
+import { start, totp } from './harness.mjs'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const WIDTHS = [320, 360, 375, 390, 393, 402, 430, 440, 768, 1024, 1280, 1440, 1920], out = 'test-results/'
 mkdirSync(out, { recursive: true })
@@ -103,7 +103,7 @@ try {
   for (let i = 0; i < WIDTHS.length; i += 4) for (const r of await Promise.allSettled(WIDTHS.slice(i, i + 4).map(votePage))) if (r.status === 'rejected') problems.push('투표 ' + String(r.reason?.message).slice(0, 600))
   await s.db.prepare('UPDATE settings SET voteOpens=voteOpens-voteOpens%60000').run()
   const p = await open(1280, '/admin')
-  await p.getByLabel('아이디').fill(ADMIN.username); await p.getByLabel('비밀번호').fill(ADMIN.password); await p.getByLabel(/인증 앱/).fill(totp()); await p.getByRole('button', { name: '로그인' }).click()
+  for (const w of [390, 1280]) { await p.setViewportSize({ width: w, height: 900 }); await audit(p, `${w} 관리자 로그인`); await p.screenshot({ path: `${out}login-${w}.png` }) } await p.getByLabel(/인증 앱/).fill(totp()); await p.getByRole('button', { name: '로그인' }).click()
   await p.getByRole('heading', { name: '투표 설정' }).waitFor()
   for (const w of [1280, 390, 320]) { await p.setViewportSize({ width: w, height: 900 }); await audit(p, `${w} 관리자`); if (w > 320) await p.screenshot({ path: `${out}admin-${w}.png`, fullPage: true }) }
   await p.getByRole('button', { name: '현장 코드 화면 열기' }).click(); await p.getByText(s.venue()).or(p.getByText(s.venue(-1))).waitFor()

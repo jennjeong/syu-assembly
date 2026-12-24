@@ -17,8 +17,6 @@ declare namespace Cloudflare {
     /** 정하면 다른 주소로 온 방문자를 이 주소로 보낸다. */
     SITE_HOST?: string
     ALERT_EMAIL?: string
-    ADMIN_USERNAME?: string
-    ADMIN_PASSWORD_HASH?: string
     ADMIN_TOTP_SECRET?: string
   }
 }

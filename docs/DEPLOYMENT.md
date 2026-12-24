@@ -67,7 +67,7 @@ Pro 요금제(월 $20, 월 50,000통, 하루 제한 없음)를 씁니다. 코드
 npm run admin:create
 ```
 
-아래 이름마다 한 번씩 실행하고 프롬프트에 값을 붙여 넣습니다: `AUTH_SECRET`, `RESEND_API_KEY`, `MAIL_FROM`, `PRIVACY_EMAIL`, `PRIVACY_OFFICER`, `ALERT_EMAIL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`
+아래 이름마다 한 번씩 실행하고 프롬프트에 값을 붙여 넣습니다: `AUTH_SECRET`, `RESEND_API_KEY`, `MAIL_FROM`, `PRIVACY_EMAIL`, `PRIVACY_OFFICER`, `ALERT_EMAIL`, `ADMIN_TOTP_SECRET`
 
 ```bash
 npx wrangler secret put AUTH_SECRET --env production

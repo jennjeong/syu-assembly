@@ -40,9 +40,7 @@ export function Admin() {
 
   if (data === undefined) return <main className="wrap admin"><p>{msg || '불러오는 중…'}</p></main>
   if (data === null) return <main className="wrap admin login"><h1>운영 관리</h1>
-    <form onSubmit={form(f => run({ action: 'login', username: f.get('username'), password: f.get('password'), code: f.get('code') }, ''))}>
-      <label>아이디<input name="username" autoComplete="username" autoCapitalize="none" required /></label>
-      <label>비밀번호<input name="password" type="password" autoComplete="current-password" required /></label>
+    <form onSubmit={form(f => run({ action: 'login', code: f.get('code') }, ''))}>
       <label>인증 앱 번호 6자리<input name="code" className="otp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required /></label>
       <button className="primary" disabled={busy}>로그인</button></form>{status}</main>
 

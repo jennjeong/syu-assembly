@@ -1,16 +1,15 @@
 // 빌드된 Worker를 로컬 workerd와 D1에서 실행한다. 외부 메일 발송은 가로채며 실제 네트워크로 나가지 않는다.
 import { readFileSync, readdirSync } from 'node:fs'
-import { createHash, createHmac } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { Miniflare, Response, convertV4MiniflareOptions } from 'miniflare'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 export const DAY = 86_400_000
 const TOTP_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
-export const ADMIN = { username: 'operator', password: 'local-test-only-password' }
 const SECRETS = {
   AUTH_SECRET: 'local-test-secret-local-test-secret-0000', RESEND_API_KEY: 're_test', MAIL_FROM: '인증 <auth@example.test>', PRIVACY_EMAIL: 'privacy@example.test', PRIVACY_OFFICER: '가상 책임자', ALERT_EMAIL: 'alert@example.test',
-  ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD_HASH: createHash('sha256').update('syu-admin:' + ADMIN.password).digest('hex'), ADMIN_TOTP_SECRET: TOTP_SECRET,
+  ADMIN_TOTP_SECRET: TOTP_SECRET,
 }
 
 export function totp(offset = 0) {
@@ -69,7 +68,7 @@ export async function start({ vars = {}, open = true, port } = {}) {
   }
   const venue = (offset = 0) => (parseInt(createHmac('sha256', SECRETS.AUTH_SECRET).update('venue:' + (Math.floor(Date.now() / 60_000) + offset)).digest('hex').slice(0, 12), 16) % 100_000).toString().padStart(5, '0')
   const cast = (cookie, choice, extra) => call('/api/vote', { cookie, body: { venue: venue(), choice, student: true, agree: true, sensitive: true, transfer: true, ballot: 2, privacy: 5, ...extra } })
-  const admin = async (offset = 0) => (await call('/api/admin', { body: { action: 'login', ...ADMIN, code: totp(offset) } })).cookie
+  const admin = async (offset = 0) => (await call('/api/admin', { body: { action: 'login', code: totp(offset) } })).cookie
   const cron = async time => { const w = await mf.getWorker(); await w.scheduled({ scheduledTime: new Date(time ?? Date.now()), cron: '*/10 * * * *' }) }
   const count = table => db.prepare(`SELECT COUNT(*) n FROM ${table}`).first('n')
   return { mf, db, mails, control, call, requestCode, codeOf, login, venue, cast, admin, cron, count, stop: () => mf.dispose() }

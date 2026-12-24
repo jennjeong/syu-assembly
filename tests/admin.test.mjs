@@ -1,35 +1,49 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ADMIN, DAY, start, totp } from './harness.mjs'
+import { DAY, start, totp } from './harness.mjs'
 
 let s, cookie
 const post = (body, c = cookie) => s.call('/api/admin', { cookie: c, body })
 before(async () => { s = await start() })
 after(() => s.stop())
 
-test('관리자 인증: 비밀번호, OTP, 재사용, 권한 분리', async () => {
-  const login = (o, ip) => s.call('/api/admin', { ip, body: { action: 'login', ...ADMIN, code: totp(), ...o } })
-  assert.equal((await login({ password: 'x' }, '192.0.2.10')).status, 401)
-  assert.equal((await login({ username: 'x' }, '192.0.2.10')).status, 401)
-  assert.equal((await login({ code: '' }, '192.0.2.10')).status, 401)
-  const code = totp(), ok = await login({ code }, '192.0.2.10')
+test('관리자 인증: 인증 앱 번호, 재사용, 권한 분리', async () => {
+  const login = (code, ip = '192.0.2.10') => s.call('/api/admin', { ip, body: { action: 'login', code } })
+  for (const bad of ['', undefined, '12345', totp(-20)]) assert.equal((await login(bad)).status, 401)
+  const code = totp(), ok = await login(code)
   assert.equal(ok.status, 200)
-  assert.match(ok.setCookie, /^__Host-syu_admin=[0-9a-f]{64}; HttpOnly; Secure; SameSite=Strict; Path=\/; Max-Age=1800$/)
+  const [session, device] = ok.headers.getSetCookie()
+  assert.match(session, /^__Host-syu_admin=[0-9a-f]{64}; HttpOnly; Secure; SameSite=Strict; Path=\/; Max-Age=1800$/)
+  assert.match(device, /^__Host-syu_admin_device=[0-9a-f]{64}; HttpOnly; Secure; SameSite=Strict; Path=\/; Max-Age=2592000$/)
   cookie = ok.cookie
-  assert.equal((await login({ code }, '192.0.2.10')).status, 401, 'OTP 재사용 차단')
+  assert.equal((await login(code, '192.0.2.11')).status, 401, '번호 재사용 차단')
   assert.equal((await s.call('/api/admin', { cookie })).status, 200)
+  assert.equal((await s.call('/api/admin', { cookie: device.split(';')[0] })).status, 401, '기기 표시만으로는 로그인되지 않음')
   const student = await s.login('student@syuin.ac.kr')
   for (const c of [null, student, student.replace('syu_session', 'syu_admin')]) {
     assert.equal((await s.call('/api/admin', { cookie: c })).status, 401)
-    for (const action of ['settings', 'pause', 'resume', 'draft', 'publish']) assert.equal((await post({ action }, c)).status, 401, action)
+    for (const action of ['settings', 'pause', 'resume', 'begin', 'finish', 'draft', 'publish', 'screen']) assert.equal((await post({ action }, c)).status, 401, action)
   }
-  let last
-  for (let i = 0; i < 11; i++) last = await login({ password: 'x' }, '192.0.2.99')
-  assert.equal(last.status, 429)
 })
-test('화면 코드에 관리자 비밀정보가 없음', async () => {
+test('번호 대입은 IP와 전체 횟수로 막고, 로그인한 적이 있는 기기는 막히지 않음', async () => {
+  const t = await start()
+  try {
+    const login = (code, ip, c) => t.call('/api/admin', { ip, cookie: c, body: { action: 'login', code } })
+    const device = (await login(totp(-1), '192.0.2.1')).headers.getSetCookie()[1].split(';')[0]
+    for (let i = 0; i < 5; i++) assert.equal((await login('000000', '192.0.2.99')).status, 401)
+    assert.equal((await login(totp(), '192.0.2.99')).status, 429, 'IP별 제한')
+    for (let i = 0; i < 4; i++) assert.equal((await login('000000', `198.51.100.${i}`)).status, 401)
+    assert.equal((await login(totp(), '203.0.113.7')).status, 429, 'IP를 바꿔도 전체 제한')
+    assert.equal((await login(totp(), '203.0.113.7', '__Host-syu_admin_device=' + 'a'.repeat(64))).status, 429, '꾸며 낸 기기 표시')
+    assert.equal((await login(totp(), '192.0.2.99', device)).status, 200, '운영자 기기는 같은 IP에서도 로그인')
+    for (let i = 0; i < 9; i++) assert.equal((await login('000000', '192.0.2.1', device)).status, 401)
+    assert.equal((await login(totp(1), '192.0.2.1', device)).status, 429, '운영자 기기도 횟수 제한')
+  } finally { await t.stop() }
+})
+test('화면 코드에 관리자 비밀정보가 없고 로그인에 번호만 받음', async () => {
   const { text } = await s.call('/admin')
-  for (const v of ['ADMIN_PASSWORD_HASH', ADMIN.password, 'JBSWY3DP']) assert.ok(!text.includes(v))
+  for (const v of ['ADMIN_TOTP_SECRET', 'JBSWY3DP']) assert.ok(!text.includes(v))
+  assert.match((await s.call('/privacy')).text, /인증 앱의 일회용 번호로 로그인/); assert.doesNotMatch((await s.call('/privacy')).text, /2단계 인증/)
 })
 test('처리방침 버전 게시와 이력, HTML 이스케이프', async () => {
   await post({ action: 'draft', kind: 'privacy', body: '# 새 방침\n\n<img src=x onerror=alert(1)></script><script>alert(2)</script> {{contact}}', note: '시험 변경' })
@@ -48,7 +62,7 @@ test('일시정지와 재개', async () => {
   assert.equal((await s.call('/api/vote')).json.phase, 'open')
 })
 test('감사 기록에 로그인 실패를 남기되 방문자의 IP와 이메일은 남기지 않음', async () => {
-  await s.call('/api/admin', { ip: '203.0.113.200', body: { action: 'login', username: 'x', password: 'x', code: '000000' } })
+  await s.call('/api/admin', { ip: '203.0.113.200', body: { action: 'login', code: '000000' } })
   const log = JSON.stringify((await s.db.prepare('SELECT * FROM audit_log').all()).results)
   assert.match(log, /로그인 실패/); assert.doesNotMatch(log, /@|203\.0\.113\.200/)
 })

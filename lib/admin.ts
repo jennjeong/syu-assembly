@@ -1,10 +1,10 @@
-import { DAY, MINUTE, allow, clientIp, digest, getCookie, newToken, readBody, reply, same, setCookie, sha256, text, validPost } from './security'
+import { DAY, MINUTE, allow, clientIp, digest, getCookie, newToken, readBody, reply, same, setCookie, text, validPost } from './security'
 import { live } from './live'
 import { getTally } from './vote'
 import { getSettings, phaseOf, ready } from './state'
 import { openScreen } from './venue'
 type Env = Cloudflare.Env
-const COOKIE = '__Host-syu_admin'
+const COOKIE = '__Host-syu_admin', DEVICE = '__Host-syu_admin_device'
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
 /** RFC 6238 TOTP(SHA-1, 30초, 6자리). */
@@ -22,7 +22,7 @@ export async function totp(secret: string, step: number) {
   return ((mac.getUint32(mac.getUint8(19) & 15) & 0x7fffffff) % 1_000_000).toString().padStart(6, '0')
 }
 function configured(env: Env) {
-  return !!(env.AUTH_SECRET && env.AUTH_SECRET.length >= 32 && env.ADMIN_USERNAME && env.ADMIN_PASSWORD_HASH && env.ADMIN_TOTP_SECRET)
+  return !!(env.AUTH_SECRET && env.AUTH_SECRET.length >= 32 && env.ADMIN_TOTP_SECRET)
 }
 async function sessionKey(req: Request, env: Env) {
   const token = getCookie(req, COOKIE)
@@ -37,30 +37,34 @@ function audit(env: Env, req: Request | null, action: string, detail = '') {
   return env.DB.prepare('INSERT INTO audit_log(at,action,detail,ip) VALUES(?,?,?,?)').bind(Date.now(), action, detail, req ? clientIp(req) : '').run()
 }
 
-/** 인증 앱 번호를 확인하고 재사용을 막는다. 전체 시도 횟수를 제한해 IP를 바꿔 가며 대입하지 못하게 한다. */
-async function checkOtp(env: Env, value: unknown): Promise<'ok' | 'wrong' | 'limited'> {
-  if (!await allow(env, 'admin-otp', 10, 15 * MINUTE)) return 'limited'
+/** 인증 앱 번호를 확인하고 재사용을 막는다. */
+async function checkOtp(env: Env, value: unknown) {
   const code = text(value), step = Math.floor(Date.now() / 30_000)
   let used = 0
   for (const s of [step - 1, step, step + 1]) if (same(await totp(env.ADMIN_TOTP_SECRET!, s), code)) used = s
-  return used && await env.DB.prepare('UPDATE settings SET totp=?1 WHERE id=1 AND totp<?1 RETURNING id').bind(used).first() ? 'ok' : 'wrong'
+  return !!used && !!await env.DB.prepare('UPDATE settings SET totp=?1 WHERE id=1 AND totp<?1 RETURNING id').bind(used).first()
 }
-const TOO_MANY = '시도 횟수가 많습니다. 15분 후 다시 시도해 주세요.'
 
+/**
+ * 인증 앱 번호만으로 로그인한다. 번호가 6자리뿐이라 IP를 바꿔 가며 대입하지 못하게 전체 시도 횟수를 제한한다.
+ * 남이 일부러 틀려 운영자까지 막는 일이 없도록, 로그인한 적이 있는 기기는 횟수를 따로 센다.
+ */
 async function login(req: Request, env: Env, body: Record<string, unknown> | null) {
   if (!configured(env)) return reply({ error: '관리자 계정이 설정되지 않았습니다.' }, 503)
-  if (!await allow(env, 'admin-ip:' + clientIp(req), 10, 15 * MINUTE)) return reply({ error: '시도 횟수가 많습니다. 15분 후 다시 시도해 주세요.' }, 429)
-  const failed = async (detail: string) => { await audit(env, null, '로그인 실패', detail); return reply({ error: '로그인 정보를 확인해 주세요.' }, 401) }
-  const userOk = same(await sha256(text(body?.username)), await sha256(env.ADMIN_USERNAME!))
-  const passOk = same(await sha256('syu-admin:' + text(body?.password)), env.ADMIN_PASSWORD_HASH!)
-  if (!userOk || !passOk) return failed('아이디 또는 비밀번호')
-  const otp = await checkOtp(env, body?.code)
-  if (otp === 'limited') return reply({ error: TOO_MANY }, 429)
-  if (otp === 'wrong') return failed('인증 앱 번호')
+  const device = await digest(env.AUTH_SECRET!, 'admin-device:' + env.ADMIN_TOTP_SECRET), known = same(getCookie(req, DEVICE), device)
+  const allowed = known ? await allow(env, 'admin-known', 10, 15 * MINUTE)
+    : await allow(env, 'admin-ip:' + clientIp(req), 5, 15 * MINUTE) && await allow(env, 'admin-otp', 10, 15 * MINUTE)
+  if (!allowed) return reply({ error: '시도 횟수가 많습니다. 15분 후 다시 시도해 주세요.' }, 429)
+  if (!await checkOtp(env, body?.code)) {
+    await audit(env, null, '로그인 실패', known ? '로그인한 적이 있는 기기' : '처음 보는 기기')
+    return reply({ error: '번호가 맞지 않거나 이미 사용한 번호입니다. 인증 앱에 새 번호가 나오면 다시 입력해 주세요.' }, 401)
+  }
   const token = newToken()
   await env.DB.prepare('INSERT INTO admin_sessions(token,expires) VALUES(?,?)').bind(await digest(env.AUTH_SECRET!, 'admin:' + token), Date.now() + 30 * MINUTE).run()
-  await audit(env, req, '로그인')
-  return reply({ ok: true }, 200, setCookie(COOKIE, token, 1800, 'Strict'))
+  await audit(env, req, '로그인', known ? '' : '처음 보는 기기')
+  const res = reply({ ok: true }, 200, setCookie(COOKIE, token, 1800, 'Strict'))
+  res.headers.append('Set-Cookie', setCookie(DEVICE, device, 30 * DAY / 1000, 'Strict'))
+  return res
 }
 
 export async function adminGet(req: Request, env: Env) {
