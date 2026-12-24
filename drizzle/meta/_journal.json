@@ -141,6 +141,13 @@
       "when": 1798038700787,
       "tag": "0019_entry_tickets",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1798038701787,
+      "tag": "0020_drop_promise",
+      "breakpoints": true
     }
   ]
 }

@@ -172,7 +172,7 @@ test('화면에 질문, 비대위 주최 안내, 실시간 공개의 한계를 �
   for (const p of ['/', '/vote']) {
     const { text } = await s.call(p)
     assert.match(text, /조희대 대법원장 탄핵소추를 규탄하는 입장을 내는 데 찬성하십니까, 반대하십니까/); assert.match(text, /총학생회 비상대책위원회가 주최하는 공식 투표입니다/)
-    assert.match(text, /기권/); assert.match(text, /제1호 의안에 찬성하십니까/); assert.doesNotMatch(text, /웹메일|인증번호|인증 메일/); assert.doesNotMatch(text, /찬성과 반대 수|찬성 또는 반대 선택/)
+    assert.match(text, /기권/); assert.match(text, /제1호 의안에 찬성하십니까/); assert.doesNotMatch(text, /총회 전에 공개/); assert.doesNotMatch(text, /웹메일|인증번호|인증 메일/); assert.doesNotMatch(text, /찬성과 반대 수|찬성 또는 반대 선택/)
     assert.doesNotMatch(text, /개인 자격|공식 투표가 아니라|소집에 찬성하십니까|명부 내려받기/)
   }
   const privacy = (await s.call('/privacy')).text
