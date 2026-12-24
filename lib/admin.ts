@@ -1,4 +1,5 @@
 import { DAY, MINUTE, allow, clientIp, digest, getCookie, newToken, readBody, reply, same, setCookie, sha256, text, validPost } from './security'
+import { live } from './live'
 import { getTally } from './vote'
 import { getSettings, phaseOf, ready } from './state'
 import { openScreen } from './venue'
@@ -77,7 +78,7 @@ export async function adminGet(req: Request, env: Env) {
     checks: {
       '운영자 수집 승인(COLLECTION_ENABLED)': env.COLLECTION_ENABLED === 'true', '인증 메일(RESEND_API_KEY, MAIL_FROM)': !!(env.RESEND_API_KEY && env.MAIL_FROM),
       '개인정보 문의처(PRIVACY_EMAIL)': !!env.PRIVACY_EMAIL, '개인정보 보호책임자(PRIVACY_OFFICER)': !!env.PRIVACY_OFFICER, '작업 실패 알림(ALERT_EMAIL)': !!env.ALERT_EMAIL,
-      '투표 안건 확정 게시': !!s.ballot, '처리방침 확정 게시': !!s.policy, '투표 기간': !!(s.voteOpens && s.voteCloses), '투표 준비 상태': ready(env) && !!s.policy && !!s.ballot && !!s.voteOpens && !!s.voteCloses,
+      '투표 안건 확정 게시': !!s.ballot, '처리방침 확정 게시': !!s.policy, '투표 준비 상태': ready(env) && !!s.policy && !!s.ballot,
     },
     mail: mail.results, jobs: jobs.results, documents: docs.results, audit: log.results,
   })
@@ -89,6 +90,8 @@ export async function adminPost(req: Request, env: Env) {
   if (action === 'login') return login(req, env, body)
   if (!await isAdmin(req, env)) return reply({ error: '로그인이 필요합니다.' }, 401)
   const done = async (name: string, detail = '') => { await audit(env, req, name, detail); return reply({ ok: true }) }
+  // 기다리는 화면이 바로 바뀌도록 알린다. 전송에 실패해도 화면은 1분마다 다시 확인한다.
+  const changed = async (name: string) => { await live(env).push(await getTally(env), true).catch(() => console.error('live push failed')); return done(name) }
   const bad = (error: string, status = 400) => reply({ error }, status)
   const s = await getSettings(env)
 
@@ -99,23 +102,33 @@ export async function adminPost(req: Request, env: Env) {
       return reply({ ok: true }, 200, setCookie(COOKIE, '', 0, 'Strict'))
 
     case 'settings': {
-      const opens = Number(body?.opens), closes = Number(body?.closes), goal = Number(body?.goal ?? s.goal)
-      if (!Number.isSafeInteger(opens) || !Number.isSafeInteger(closes) || opens <= 0 || closes <= opens || closes - opens > 31 * DAY) return bad('투표 시작과 종료 시각을 확인해 주세요.')
-      if (closes <= now) return bad('투표 종료는 지금보다 뒤여야 합니다.')
+      // 시각을 비우면(null) 관리자가 ‘투표 시작’과 ‘투표 종료’를 직접 누른다.
+      const when = (v: unknown) => v == null ? null : Number(v), opens = when(body?.opens), closes = when(body?.closes), goal = Number(body?.goal ?? s.goal)
+      if ([opens, closes].some(t => t !== null && !(Number.isSafeInteger(t) && t > 0)) || (closes && (!opens || closes <= opens || closes - opens > 31 * DAY))) return bad('투표 시작과 종료 시각을 확인해 주세요.')
+      if (closes && closes <= now) return bad('투표 종료는 지금보다 뒤여야 합니다.')
       if (!Number.isInteger(goal) || goal < 1 || goal > 100_000) return bad('재학생 수를 확인해 주세요.')
       // 한 표라도 들어오면 시작 시각을 고정하고, 끝난 투표는 다시 열지 못하게 한다.
       const row = await db.prepare(
-        `UPDATE settings SET voteOpens=?1,voteCloses=?2,goal=?4 WHERE id=1 AND ((SELECT SUM(votes) FROM ballot_counts)=0 OR (voteOpens=?1 AND voteCloses>?3)) RETURNING id`).bind(opens, closes, now, goal).first()
+        `UPDATE settings SET voteOpens=?1,voteCloses=?2,goal=?4 WHERE id=1 AND ((SELECT SUM(votes) FROM ballot_counts)=0 OR (voteOpens IS ?1 AND (voteCloses IS NULL OR voteCloses>?3))) RETURNING id`).bind(opens, closes, now, goal).first()
       if (!row) return bad('투표한 사람이 있으면 시작 시각을 바꿀 수 없고, 끝난 투표는 다시 열 수 없습니다.', 409)
-      return done('투표 설정 변경', `${new Date(opens).toISOString()} ~ ${new Date(closes).toISOString()}, 재학생 ${goal}명`)
+      return done('투표 설정 변경', `${[opens, closes].map(t => t ? new Date(t).toISOString() : '직접').join(' ~ ')}, 재학생 ${goal}명`)
+    }
+    case 'begin': {
+      if (phaseOf(env, s, now) !== 'before') return bad(phaseOf(env, s, now) === 'setup' ? '투표 안건과 개인정보 처리방침을 먼저 확정 게시해 주세요.' : '이미 시작했거나 끝난 투표입니다.', 409)
+      await db.prepare('UPDATE settings SET voteOpens=?1,paused=0 WHERE id=1 AND (voteOpens IS NULL OR voteOpens>?1)').bind(now - now % MINUTE).run() // 설정 화면과 같은 분 단위
+      return changed('투표 시작')
+    }
+    case 'finish': {
+      const row = await db.prepare('UPDATE settings SET voteCloses=?1 WHERE id=1 AND voteOpens<=?1 AND (voteCloses IS NULL OR voteCloses>?1) RETURNING id').bind(now).first()
+      return row ? changed('투표 종료') : bad('진행 중인 투표가 없습니다.', 409)
     }
     case 'screen': {
       const cookie = await openScreen(env)
       await audit(env, req, '현장 코드 화면 열기')
       return reply({ ok: true }, 200, cookie)
     }
-    case 'pause': await db.prepare('UPDATE settings SET paused=1 WHERE id=1').run(); return done('투표 일시정지')
-    case 'resume': await db.prepare('UPDATE settings SET paused=0 WHERE id=1').run(); return done('투표 재개')
+    case 'pause': await db.prepare('UPDATE settings SET paused=1 WHERE id=1').run(); return changed('투표 일시정지')
+    case 'resume': await db.prepare('UPDATE settings SET paused=0 WHERE id=1').run(); return changed('투표 재개')
 
     case 'draft': {
       const kind = text(body?.kind), content = text(body?.body), note = text(body?.note)

@@ -14,12 +14,31 @@ const connect = async (s, headers = { Origin: 'http://localhost' }) => {
   return { status: res.status, ws: res.webSocket, got, wait: async n => { for (let i = 0; i < 100 && got.length < n; i++) await new Promise(r => setTimeout(r, 20)); return got } }
 }
 
-test('기본 기간은 2026-12-28 17:00부터 23:59(한국 시간)이고 확정 게시 전에는 열리지 않음', using({ open: false }, async s => {
-  const v = await state(s)
-  assert.equal(v.opens, Date.parse('2026-12-28T17:00:00+09:00')); assert.equal(v.closes, Date.parse('2026-12-28T23:59:00+09:00'))
+test('투표 시간은 비어 있고 확정 게시 전에는 열리지 않음', using({ open: false }, async s => {
+  const v = await state(s), a = await s.admin()
+  assert.equal(v.opens, null); assert.equal(v.closes, null)
+  assert.match((await s.call('/')).text, /홍명기홀/); assert.match((await s.call('/')).text, /투표 시간은 아직 정해지지 않았습니다/)
+  assert.equal((await s.call('/api/admin', { cookie: a, body: { action: 'begin' } })).status, 409, '확정 게시 전에는 시작 불가')
   await window(s, -HOUR, HOUR)
   assert.equal((await state(s)).phase, 'setup')
   assert.equal((await s.requestCode('a@syuin.ac.kr')).status, 503)
+}))
+test('시각을 정하지 않으면 관리자가 시작하고 끝낼 때까지 받음', using({}, async s => {
+  let a = await s.admin(-1); const send = body => s.call('/api/admin', { cookie: a, body })
+  await s.db.prepare('UPDATE settings SET voteOpens=NULL,voteCloses=NULL').run()
+  assert.equal((await state(s)).phase, 'before'); assert.equal((await s.requestCode('a@syuin.ac.kr')).status, 503)
+  assert.equal((await send({ action: 'finish' })).status, 409)
+  const { got, wait, ws } = await connect(s)
+  assert.equal((await send({ action: 'begin' })).status, 200); await wait(1); assert.equal(got[0].changed, true, '기다리는 화면에 바로 알림')
+  assert.equal((await state(s)).phase, 'open'); assert.equal((await send({ action: 'begin' })).status, 409)
+  assert.equal((await s.cast(await s.login('a@syuin.ac.kr'), 'yes')).status, 200)
+  await s.cron(new Date(Date.now() + 3 * DAY)); assert.equal(await s.count('ballot_voters'), 1, '끝내기 전에는 유지')
+  a = await s.admin() // 정리 작업이 만료된 관리자 로그인도 지웠다.
+  assert.equal((await send({ action: 'settings', opens: null, closes: null })).status, 409, '표가 있으면 시작 시각 고정')
+  assert.equal((await send({ action: 'settings', opens: (await state(s)).opens, closes: null, goal: 5384 })).status, 200); assert.equal((await state(s)).opens % 60_000, 0)
+  assert.equal((await send({ action: 'finish' })).status, 200); assert.equal((await state(s)).phase, 'closed')
+  assert.equal((await send({ action: 'begin' })).status, 409); assert.equal((await send({ action: 'finish' })).status, 409)
+  await s.cron(); assert.equal(await s.count('ballot_voters'), 0); assert.deepEqual(await tally(s), { yes: 1, no: 0 }); ws.close()
 }))
 test('시작 전, 일시정지, 종료 후에는 받지 않음', using({}, async s => {
   const c = await s.login('a@syuin.ac.kr')

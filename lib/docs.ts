@@ -16,5 +16,5 @@ export function fill(body: string, env: Env, s: Settings) {
   return body
     .replaceAll('{{contact}}', env.PRIVACY_EMAIL || '문의처 등록 전(현재 개인정보를 수집하지 않습니다)')
     .replaceAll('{{officer}}', env.PRIVACY_OFFICER || '지정 전(현재 개인정보를 수집하지 않습니다)')
-    .replaceAll('{{vote}}', s.voteOpens && s.voteCloses ? `${kst(s.voteOpens)}부터 ${kst(s.voteCloses)}까지` : '미정(투표 전 확정)')
+    .replaceAll('{{vote}}', s.voteOpens ? `${kst(s.voteOpens)}부터 ${s.voteCloses ? kst(s.voteCloses) + '까지' : '운영자가 투표를 종료할 때까지'}` : '미정이며 학생총회 현장에서 운영자가 시작하고 종료할 때까지')
 }

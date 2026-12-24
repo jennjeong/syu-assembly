@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Doc } from '@/lib/docs'
 import type { Choice, VoteStatus } from '@/lib/vote'
-import { LIVE_NOTE, HOST } from '@/lib/site'
+import { ASSEMBLY, LIVE_NOTE, HOST } from '@/lib/site'
 import { ApiError, api, errorText } from '../api'
 import { Document, agenda } from '../document'
 import { Ground } from '../ground'
@@ -10,7 +10,7 @@ import { useLive } from '../live'
 import { Brand, Stamp, Tag } from '../mark'
 import { School, type Sent } from '../school'
 import { Tally } from '../tally'
-import { span, time } from '../time'
+import { time } from '../time'
 
 const LABEL = { yes: '찬성', no: '반대' }
 export function Vote({ initial, ballot, privacy }: { initial: VoteStatus; ballot: Doc; privacy: number }) {
@@ -20,12 +20,12 @@ export function Vote({ initial, ballot, privacy }: { initial: VoteStatus; ballot
   const refresh = useCallback(async () => setStatus(await api<VoteStatus>('/api/vote')), [])
   useEffect(() => {
     // 시작 시각이 되면 새로고침하지 않아도 투표 화면으로 바뀐다.
-    const wait = status.phase === 'before' ? (status.opens ?? 0) - Date.now() : 0
+    const wait = status.phase === 'before' && status.opens ? status.opens - Date.now() : 0
     const t = setTimeout(() => refresh().catch(() => setStatus(s => ({ ...s }))), wait > 0 && wait < 60_000 ? wait + 500 : 60_000)
     return () => clearTimeout(t)
   }, [status, refresh])
 
-  useLive(status.phase === 'open', setStatus, refresh)
+  useLive(status.phase !== 'setup' && status.phase !== 'closed', setStatus, refresh)
 
   async function submit(venue: string) {
     setBusy(true); setMsg('')
@@ -57,11 +57,11 @@ export function Vote({ initial, ballot, privacy }: { initial: VoteStatus; ballot
         <Tag>학생총회 안건</Tag>
         <h1>{item ? item.title : '학생총회 안건 찬반 투표'}</h1>
         {item ? <div className="rest"><Document body={item.rest} /></div> : <div className="rest"><Document body={ballot.body} level={2} /></div>}
-        <p className="soft">{HOST}{phase !== 'setup' && <><br />{span(status.opens, status.closes)}</>}</p>
+        <p className="soft">{HOST}<br />학생총회 {ASSEMBLY.when}, {ASSEMBLY.place}</p>
       </div>
       <section className="paper" ref={paper}>
         {phase === 'setup' && <><h2>투표를 준비하고 있습니다</h2><p>아직 투표를 받지 않습니다. 총회에 오기 전에 휴대전화로 학교 웹메일에 로그인되는지 확인해 주세요.</p></>}
-        {phase === 'before' && <><h2>{time(status.opens)}부터 투표할 수 있습니다</h2><p>시작 시각이 되면 이 화면이 자동으로 바뀝니다. 그동안 학교 웹메일에 로그인되는지 확인해 주세요.</p></>}
+        {phase === 'before' && <><h2>{status.opens ? `${time(status.opens)}부터 투표할 수 있습니다` : '투표 시작을 기다리고 있습니다'}</h2><p>{!status.opens && '투표 시간은 아직 정해지지 않았습니다. '}투표가 시작되면 이 화면이 자동으로 바뀝니다. 그동안 학교 웹메일에 로그인되는지 확인해 주세요.</p></>}
         {phase === 'paused' && <><h2>투표를 잠시 멈췄습니다</h2><p>다시 시작하면 이 화면이 자동으로 바뀝니다.</p></>}
         {phase === 'closed' && <><h2>투표 결과</h2><p>투표가 끝났습니다. 모두 {(yes + no).toLocaleString('ko-KR')}명이 참여했습니다.</p><Tally yes={yes} no={no} /></>}
         {phase === 'open' && (over ? <div className="over"><Stamp />

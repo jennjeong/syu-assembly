@@ -2,6 +2,9 @@
 export const OPERATOR = '삼육대학교 제66대 총학생회 비상대책위원회 ‘청명’'
 export const BRAND = '삼육대 학생총회 투표'
 
+/** 비대위가 2026-12-23에 공지한 총회 일정과 기준. */
+export const ASSEMBLY = { when: '12월 28일 15시', place: '홍명기홀', rule: '재학생 539명 이상이 참석해야 총회를 열 수 있고, 참석자 과반수가 찬성하면 가결됩니다.' }
+
 /** 재학생 수(goal) 대비 투표율. 소수 첫째 자리에서 버린다. */
 export const percent = (total: number, goal: number) => `${Math.floor(total * 1000 / goal) / 10}%`
 

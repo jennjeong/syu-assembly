@@ -99,6 +99,13 @@
       "when": 1798038694787,
       "tag": "0013_condemnation_agenda",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1798038695787,
+      "tag": "0014_assembly_notice",
+      "breakpoints": true
     }
   ]
 }

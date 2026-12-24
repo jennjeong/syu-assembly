@@ -41,7 +41,14 @@ async function flow(width) {
   if ([320, 390, 768, 1440].includes(width)) await page.screenshot({ path: `${out}home-${width}.png` })
   if ([390, 1440].includes(width)) await page.screenshot({ path: `${out}home-full-${width}.png`, fullPage: true })
   await page.getByRole('button', { name: '메뉴', exact: true }).click(); await audit(page, `${width} 메뉴`); await d.getByRole('link', { name: '참여 순서' }).click()
-  await page.getByText('현장 코드 입력').click(); await page.getByText('1분마다 새 코드로 바뀜').waitFor(); assert.equal(await page.locator('#guide details[open]').count(), 1, '참여 순서는 하나만 펼쳐짐')
+  // 메뉴로 이동하면 앞 구역은 보이지 않고 제목이 머리글 아래에 보인다.
+  for (const name of ['투표 안건', '참여 순서', '투표 현황', '익명 처리', '투표 일정', '자주 묻는 질문']) {
+    await page.getByRole('button', { name: '메뉴', exact: true }).click(); await d.getByRole('link', { name }).click()
+    const at = () => page.evaluate(() => { const s = document.querySelector(location.hash || 'main'), t = s.querySelector('.tag'); return { top: s.getBoundingClientRect().top, tag: t.getBoundingClientRect().top, bar: document.querySelector('.bar').getBoundingClientRect().bottom } })
+    let p; for (let i = 0; i < 40; i++) { p = await at(); if (p.top <= 1 && p.top > -40 && p.bar > 40 && p.tag > p.bar + 10 && p.tag < p.bar + 90) break; p.late = true; await page.waitForTimeout(100) }
+    if (p.late) problems.push(`${width} 메뉴 이동 ${name}: ${JSON.stringify(p)}`)
+  }
+  await page.locator('#guide').scrollIntoViewIfNeeded(); await page.getByText('현장 코드 입력').click(); await page.getByText('1분마다 새 코드로 바뀜').waitFor(); assert.equal(await page.locator('#guide details[open]').count(), 1, '참여 순서는 하나만 펼쳐짐')
   await page.getByRole('button', { name: '개인정보 처리방침' }).click()
   await audit(page, `${width} 처리방침`)
   assert.ok(await d.evaluate(e => { e.scrollTo(0, 1e6); return e.scrollTop > 0 }), '모달 내부 스크롤')
@@ -81,6 +88,10 @@ async function votePage(width) {
 try {
   for (let i = 0; i < WIDTHS.length; i += 4) for (const r of await Promise.allSettled(WIDTHS.slice(i, i + 4).map(flow))) if (r.status === 'rejected') problems.push(String(r.reason?.message).slice(0, 600))
   // 투표: 시작 전 화면이 시작 시각에 저절로 바뀌는지 확인한 뒤 화면 폭별로 투표한다.
+  // 시각을 정하지 않은 경우: 관리자가 누르면 기다리던 화면이 저절로 바뀐다.
+  await s.db.prepare('UPDATE settings SET voteOpens=NULL').run()
+  const idle = await open(390, '/vote'), admin = await s.admin(-1); await idle.getByText('투표 시작을 기다리고 있습니다').waitFor(); await audit(idle, '390 투표 대기'); await idle.waitForTimeout(500)
+  assert.equal((await s.call('/api/admin', { cookie: admin, body: { action: 'begin' } })).status, 200); await idle.getByLabel('학교 이메일', { exact: true }).waitFor({ timeout: 6000 }); await idle.context().close()
   await s.db.prepare('UPDATE settings SET voteOpens=?').bind(Date.now() + 6000).run()
   const wait = await open(390, '/vote'); await wait.getByText(/자동으로 바뀝니다/).waitFor(); await audit(wait, '390 투표 전')
   await wait.getByLabel('학교 이메일', { exact: true }).waitFor({ timeout: 15_000 }); await wait.context().close()
@@ -100,7 +111,7 @@ try {
   await p.setViewportSize({ width: 1280, height: 900 }); await p.goto(base + '/admin'); await p.getByRole('heading', { name: '투표 설정' }).waitFor()
   // 달력: 화살표로 다음 날, 23:59를 골라 저장하면 한국 시간으로 저장된다.
   const closes = await s.db.prepare('SELECT voteCloses FROM settings').first('voteCloses'), kst = new Date(closes + 9 * 3_600_000)
-  await p.getByRole('button', { name: /투표 종료/ }).click()
+  await p.getByRole('button', { name: /종료 예약/ }).click()
   for (const w of [320, 390, 1280]) { await p.setViewportSize({ width: w, height: 780 }); await audit(p, `${w} 달력`); await p.screenshot({ path: `${out}calendar-${w}.png` }) }
   await dialog(p).locator('[aria-pressed=true]').focus(); await p.keyboard.press('ArrowRight'); await dialog(p).getByRole('button', { name: '23:59', exact: true }).click(); await dialog(p).getByRole('button', { name: /23:59 선택/ }).click()
   await p.getByRole('button', { name: '저장', exact: true }).click(); await p.getByText('투표 설정을 저장했습니다.').waitFor()

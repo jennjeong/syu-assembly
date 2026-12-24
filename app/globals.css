@@ -116,4 +116,6 @@ select{appearance:none;padding-right:38px;background:white url("data:image/svg+x
 .clock .outline{height:48px;padding:0 11px;font-size:.92rem;font-variant-numeric:tabular-nums}
 @media(max-width:380px){.clock{grid-template-columns:1fr 1fr}}
 .primary.outline svg{color:white}
+.admin details+.primary{margin-top:14px}
+.calendar>.outline{width:100%;justify-content:center;margin-top:12px}
 }

@@ -52,14 +52,20 @@ export function Admin() {
     {status}
     <section className="tiles">{[['상태', PHASE[data.phase]], [`참여 (${percent((yes + no), s.goal)})`, `${yes + no} / ${s.goal}명`], ['찬성', yes + '표'], ['반대', no + '표']].map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}</section>
     <section><h2>공개 준비 상태</h2><ul className="checks">{Object.entries(data.checks).map(([k, ok]) => <li key={k} className={ok ? 'ok' : ''}>{ok ? <Check size={18} aria-label="완료" /> : <CircleAlert size={18} aria-label="필요" />}{k}</li>)}</ul></section>
+    <section><h2>투표 진행</h2>
+      <p>{{ setup: '투표 안건과 개인정보 처리방침을 확정 게시하면 시작할 수 있습니다.', before: s.voteOpens ? `${time(s.voteOpens)}에 저절로 시작합니다. 지금 바로 시작할 수도 있습니다.` : '총회에서 투표를 시작할 때 누르세요. 기다리는 참여자의 화면이 저절로 바뀝니다.', open: '투표를 받고 있습니다. 끝나면 반드시 ‘투표 종료’를 눌러 주세요. 그래야 결과가 확정되고 투표했다는 기록이 삭제됩니다.', paused: '투표를 잠시 멈췄습니다.', closed: '투표가 끝났습니다. 다시 열 수 없습니다.' }[data.phase]}</p>
+      <div className="actions">
+        {(data.phase === 'setup' || data.phase === 'before') && <button className="primary" disabled={busy || data.phase === 'setup'} onClick={async () => { if (await ask({ title: '투표를 시작할까요?', text: '바로 투표를 받습니다. 한 표라도 들어오면 안건을 바꿀 수 없습니다.', ok: '시작하기' })) run({ action: 'begin' }, '투표를 시작했습니다.') }}>투표 시작</button>}
+        {(data.phase === 'open' || data.phase === 'paused') && <><button className="outline" disabled={busy} onClick={() => run({ action: s.paused ? 'resume' : 'pause' }, s.paused ? '투표를 재개했습니다.' : '투표를 멈췄습니다.')}>{s.paused ? '일시정지 해제' : '투표 일시정지'}</button>
+          <button className="primary" disabled={busy} onClick={async () => { if (await ask({ title: '투표를 종료할까요?', text: `지금까지 ${yes + no}명이 투표했습니다. 종료하면 다시 열 수 없습니다.`, ok: '종료하기' })) run({ action: 'finish' }, '투표를 종료했습니다.') }}>투표 종료</button></>}
+      </div></section>
     <section><h2>투표 설정</h2>
       <form className="fields" key={`${s.voteOpens}-${s.voteCloses}-${s.goal}`} onSubmit={form(f => run({ action: 'settings', opens: fromInput(f.get('opens')), closes: fromInput(f.get('closes')), goal: Number(f.get('goal')) }, '투표 설정을 저장했습니다.'))}>
-        <DateTime name="opens" title="투표 시작(한국 시간)" value={toInput(s.voteOpens)} />
-        <DateTime name="closes" title="투표 종료(한국 시간)" value={toInput(s.voteCloses)} />
+        <DateTime name="opens" title="시작 예약(한국 시간)" value={toInput(s.voteOpens)} />
+        <DateTime name="closes" title="종료 예약(한국 시간)" value={toInput(s.voteCloses)} />
         <label>재학생 수(명)<input type="number" name="goal" min={1} required defaultValue={s.goal} /></label>
         <button className="primary" disabled={busy}>저장</button></form>
-      <p className="fine">한 표라도 들어오면 시작 시각과 안건을 바꿀 수 없습니다. 끝난 투표는 다시 열 수 없습니다. 투표 일정 안내 문구는 아래에서 따로 고칩니다.</p>
-      <button className="outline" disabled={busy} onClick={() => run({ action: s.paused ? 'resume' : 'pause' }, s.paused ? '투표를 재개했습니다.' : '투표를 멈췄습니다.')}>{s.paused ? '일시정지 해제' : '투표 일시정지'}</button></section>
+      <p className="fine">시각을 정하지 않으면 위의 ‘투표 시작’과 ‘투표 종료’로 직접 진행합니다. 한 표라도 들어오면 시작 시각과 안건을 바꿀 수 없습니다. 투표 일정 안내 문구는 아래에서 따로 고칩니다.</p></section>
     <section><h2>현장 코드</h2>
       <p>투표할 때 입력하는 5자리 코드를 총회 현장의 큰 화면에 띄웁니다. 코드는 1분마다 바뀌고, 이 화면은 12시간 동안 로그인 없이 열려 있습니다. 투표가 끝날 때까지 화면을 켜 두세요.</p>
       <button className="outline" disabled={busy} onClick={async () => { setBusy(true); try { await api('/api/admin', { action: 'screen' }); router.push('/screen') } catch (e) { setMsg(errorText(e)); setBusy(false) } }}>현장 코드 화면 열기</button></section>

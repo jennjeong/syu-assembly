@@ -43,7 +43,7 @@ export async function vote(req: Request, env: Env) {
   const [inserted, , , , counts] = await db.batch([
     db.prepare(
       `INSERT INTO ballot_voters(account,token,consentVersion) SELECT ?1,?2,?3
-       WHERE EXISTS(SELECT 1 FROM settings WHERE id=1 AND paused=0 AND voteOpens<=?4 AND voteCloses>?4)
+       WHERE EXISTS(SELECT 1 FROM settings WHERE id=1 AND paused=0 AND voteOpens<=?4 AND (voteCloses IS NULL OR voteCloses>?4))
          AND ?5=(SELECT MAX(version) FROM documents WHERE kind='ballot' AND status='published')
          AND ?6=(SELECT MAX(version) FROM documents WHERE kind='privacy' AND status='published')
          AND NOT EXISTS(SELECT 1 FROM ballot_voters WHERE account=?1) RETURNING token`)

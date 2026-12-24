@@ -17,11 +17,11 @@ export async function getSettings(env: Env) {
      FROM settings WHERE id=1`,
   ).first<Settings>())!
 }
-/** 투표 안건과 처리방침이 검토본이면(0) 열지 않는다. */
+/** 투표 안건과 처리방침이 검토본이면(0) 열지 않는다. 시작 시각이 없으면 관리자가 시작할 때까지 기다리고, 종료 시각이 없으면 관리자가 끝낼 때까지 받는다. */
 export function phaseOf(env: Env, s: Settings, now = Date.now()): Phase {
-  if (!s.voteOpens || !s.voteCloses || !s.ballot || !s.policy) return 'setup'
-  if (now >= s.voteCloses) return 'closed'
+  if (!s.ballot || !s.policy) return 'setup'
+  if (s.voteCloses && now >= s.voteCloses) return 'closed'
   if (!ready(env)) return 'setup'
-  if (now < s.voteOpens) return 'before'
+  if (!s.voteOpens || now < s.voteOpens) return 'before'
   return s.paused ? 'paused' : 'open'
 }

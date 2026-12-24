@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import type { Doc } from '@/lib/docs'
 import type { VoteStatus } from '@/lib/vote'
-import { LIVE_NOTE, OPERATOR, HOST, percent } from '@/lib/site'
+import { ASSEMBLY, LIVE_NOTE, OPERATOR, HOST, percent } from '@/lib/site'
 import { api } from './api'
 import { Document, agenda, effective } from './document'
 import { Ground } from './ground'
@@ -11,7 +11,7 @@ import { useLive } from './live'
 import { Brand, Tag, Turn } from './mark'
 import { useReveal } from './reveal'
 import { Tally } from './tally'
-import { span, time } from './time'
+import { time } from './time'
 
 type Modal = '' | '공유하기' | '개인정보 처리방침'
 const READY = '총회에 오기 전에 휴대전화로 학교 웹메일에 로그인되는지 확인해 주세요.'
@@ -24,6 +24,7 @@ const steps = [
 ]
 const faq = [
   ['찬성을 고르면 탄핵에 찬성한다는 뜻인가요?', '아닙니다. 이번 투표의 찬성은 탄핵소추를 규탄하는 입장을 내는 데 찬성한다는 뜻이고, 반대는 그 입장을 내는 데 반대한다는 뜻입니다.'],
+  ['안건은 어떻게 가결되나요?', `${ASSEMBLY.rule} 이 화면의 비율은 투표한 사람을 기준으로 계산한 값입니다. 가결되면 총회 직후 성명을 발표합니다.`],
   ['현장에 가지 않아도 투표할 수 있나요?', '할 수 없습니다. 총회 현장 화면에 나오는 5자리 코드를 입력해야 합니다. 코드는 1분마다 바뀝니다.'],
   ['인증 메일이 오지 않아요.', '정크 메일함을 먼저 확인하고, 1분 뒤 ‘재발송’을 눌러 주세요. 그래도 오지 않으면 총회 현장의 비대위에 알려 주세요.'],
   ['현장 코드가 맞지 않다고 나와요.', '코드가 그사이 바뀌었을 수 있습니다. 화면에 지금 나온 코드를 다시 입력해 주세요. 고른 선택은 그대로 남아 있습니다.'],
@@ -36,7 +37,7 @@ const faq = [
 export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus; ballot: Doc; notice: Doc; privacy: Doc }) {
   const [status, setStatus] = useState(initial), [stale, setStale] = useState(false), [modal, setModal] = useState<Modal>('')
   const [msg, setMsg] = useState(''), [here, setHere] = useState(''), [away, setAway] = useState(false), [over, setOver] = useState(false)
-  const dialog = useRef<HTMLDialogElement>(null), menu = useRef<HTMLDialogElement>(null), main = useRef<HTMLElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null), menu = useRef<HTMLDialogElement>(null), jump = useRef(false), main = useRef<HTMLElement>(null)
   const refresh = useCallback(async () => {
     try { setStatus(await api<VoteStatus>('/api/vote')); setStale(false) } catch { setStale(true) }
   }, [])
@@ -50,13 +51,16 @@ export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus
     const move = () => {
       setOver(scrollY > 8)
       if (Math.abs(scrollY - last) < 4) return
-      setAway(scrollY > last && scrollY > innerHeight / 2); last = scrollY
+      setAway(!jump.current && scrollY > last && scrollY > innerHeight / 2); last = scrollY
     }
     move()
     addEventListener('scroll', move, { passive: true })
-    return () => removeEventListener('scroll', move)
+    // 메뉴로 이동하는 동안은 머리글을 남겨 두고, 손으로 움직이기 시작하면 원래대로 돌아간다.
+    const own = () => { jump.current = false }, hands = ['wheel', 'touchmove', 'keydown'] as const
+    hands.forEach(t => addEventListener(t, own, { passive: true }))
+    return () => { removeEventListener('scroll', move); hands.forEach(t => removeEventListener(t, own)) }
   }, [])
-  useLive(status.phase === 'open', setStatus, refresh)
+  useLive(status.phase !== 'setup' && status.phase !== 'closed', setStatus, refresh)
   useReveal(main)
 
   function open(next: Modal) {
@@ -70,8 +74,9 @@ export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus
   }
 
   const { phase, yes, no, goal } = status, turnout = yes + no, url = typeof location === 'undefined' ? '' : location.origin, item = agenda(ballot.body)
+  const wait = status.opens ? `${time(status.opens)}부터 투표할 수 있습니다.` : '투표 시간은 아직 정해지지 않았습니다.'
   const guide = {
-    setup: `아직 투표를 받지 않습니다. ${READY}`, before: `${time(status.opens)}부터 투표할 수 있습니다. ${READY}`,
+    setup: `${wait} ${READY}`, before: `${wait} ${READY}`,
     open: '학교 웹메일과 현장 코드를 준비해 주세요.', paused: '투표를 잠시 멈췄습니다. 다시 시작할 때까지 기다려 주세요.',
     closed: '투표가 끝났습니다. 아래 투표 현황의 숫자가 최종 결과입니다.',
   }[phase]
@@ -91,7 +96,7 @@ export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus
           <h1><span><i>학생총회 안건</i></span><span><i>찬반 투표</i></span></h1>
           <p>{HOST}</p>
         </div>
-        <dl><div><dt>투표 시간</dt><dd>{span(status.opens, status.closes)}</dd></div><div><dt>투표 장소</dt><dd>학생총회 현장</dd></div></dl>
+        <dl><div><dt>총회 일시</dt><dd>{ASSEMBLY.when}</dd></div><div><dt>총회 장소</dt><dd>{ASSEMBLY.place}</dd></div></dl>
         <div className="foot"><p className="phase">{guide}</p>{go}</div>
       </section>
 
@@ -111,6 +116,7 @@ export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus
         <h2 data-rise>{phase === 'closed' ? '모두' : '지금까지'} {turnout.toLocaleString('ko-KR')}명이 투표했습니다</h2>
         <Tally yes={yes} no={no} />
         <div className="meter"><p>재학생 {goal.toLocaleString('ko-KR')}명 중 <strong>{percent(turnout, goal)}</strong></p><progress max={goal} value={Math.min(turnout, goal)} aria-label="재학생 대비 투표율" /></div>
+        <p className="soft">{ASSEMBLY.rule}</p>
         {phase === 'open' && <p className="soft">표가 들어오면 숫자가 바로 바뀝니다.</p>}
         {stale && <button className="text" onClick={refresh}>최신 인원을 불러오지 못했습니다. 다시 시도</button>}
       </section>
@@ -136,14 +142,14 @@ export function Home({ initial, ballot, notice, privacy }: { initial: VoteStatus
       </section>
     </main>
     <footer>
-      <h2>12월 28일,<br />학생총회에서 만나요.</h2>
+      <h2>{ASSEMBLY.when},<br />{ASSEMBLY.place}에서 만나요.</h2>
       <div className="foot">{go}<button className="text" onClick={() => open('개인정보 처리방침')}>개인정보 처리방침</button></div>
       <div className="org"><p>{OPERATOR}</p><p>학생 자치 활동이며 학교와 학교법인의 입장을 대변하지 않습니다.</p></div>
     </footer>
 
     <dialog ref={menu} className="menu" aria-label="메뉴" onClick={e => { if (e.target === e.currentTarget) menu.current?.close() }}>
       <div><button className="text" onClick={() => menu.current?.close()}><X size={16} aria-hidden="true" />메뉴 닫기</button>
-        <nav aria-label="주요 메뉴">{sections.map(([t, id]) => <a key={id} href={'#' + id} aria-current={here === id ? 'location' : undefined} onClick={() => menu.current?.close()}><Turn />{t}</a>)}</nav>
+        <nav aria-label="주요 메뉴">{sections.map(([t, id]) => <a key={id} href={'#' + id} aria-current={here === id ? 'location' : undefined} onClick={() => { jump.current = true; setAway(false); menu.current?.close() }}><Turn />{t}</a>)}</nav>
         {go}</div>
     </dialog>
     <dialog ref={dialog} className="sheet" aria-labelledby="dialog-title" onClose={() => setModal('')}>

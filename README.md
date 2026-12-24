@@ -36,7 +36,7 @@ npm run db:local            # 로컬 D1 생성
 npm run dev                 # http://localhost:5173
 ```
 
-로컬에서 접수 화면까지 보려면 `.dev.vars`에 `COLLECTION_ENABLED=true`를 추가하고 `/admin`에서 투표 기간을 넣고 일시정지를 해제한 뒤 투표 안건과 처리방침을 확정 게시합니다. 실제 `RESEND_API_KEY`를 넣으면 메일이 실제로 발송됩니다.
+로컬에서 접수 화면까지 보려면 `.dev.vars`에 `COLLECTION_ENABLED=true`를 추가하고 `/admin`에서 투표 안건과 처리방침을 확정 게시한 뒤 ‘투표 시작’을 누릅니다. 실제 `RESEND_API_KEY`를 넣으면 메일이 실제로 발송됩니다.
 
 ## 검사
 

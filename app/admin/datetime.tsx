@@ -28,7 +28,7 @@ export function DateTime({ name, title, value: initial }: { name: string; title:
   const d = new Date(day), first = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1), days = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()
   return <div className="field">
     <label id={id} htmlFor={id + 'b'}>{title}</label>
-    <button type="button" id={id + 'b'} className="pick" aria-haspopup="dialog" aria-labelledby={`${id} ${id}v`} onClick={open}><i id={id + 'v'}>{value ? `${label(parse(value))} ${value.slice(11)}` : '날짜와 시간 선택'}</i><CalendarDays size={19} /></button>
+    <button type="button" id={id + 'b'} className="pick" aria-haspopup="dialog" aria-labelledby={`${id} ${id}v`} onClick={open}><i id={id + 'v'}>{value ? `${label(parse(value))} ${value.slice(11)}` : '정하지 않음'}</i><CalendarDays size={19} /></button>
     <input type="hidden" name={name} value={value} />
     <dialog ref={box} className="calendar" aria-labelledby={id}>
       <div className="top"><h2>{title}</h2><button type="button" aria-label="닫기" onClick={() => box.current?.close()}><X /></button></div>
@@ -42,6 +42,7 @@ export function DateTime({ name, title, value: initial }: { name: string; title:
         <select aria-label="분" value={minute} onChange={e => setMinute(e.target.value)}>{Array.from({ length: 60 }, (_, i) => <option key={i} value={pad(i)}>{pad(i)}분</option>)}</select>
         <button type="button" className="outline" onClick={() => { setHour('00'); setMinute('00') }}>00:00</button><button type="button" className="outline" onClick={() => { setHour('23'); setMinute('59') }}>23:59</button>
       </div>
+      <button type="button" className="outline" onClick={() => { setValue(''); box.current?.close() }}>시각 정하지 않기</button>
       <button type="button" className="primary" onClick={() => { setValue(`${new Date(day).toISOString().slice(0, 10)}T${hour}:${minute}`); box.current?.close() }}>{label(day)} {hour}:{minute} 선택</button>
     </dialog>
   </div>
