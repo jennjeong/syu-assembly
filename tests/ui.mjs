@@ -6,7 +6,7 @@ import { start, totp } from './harness.mjs'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const WIDTHS = [320, 360, 375, 390, 393, 402, 430, 440, 768, 1024, 1280, 1440, 1920], out = 'test-results/'
 mkdirSync(out, { recursive: true })
-const HALL = { latitude: 37.6425131, longitude: 127.1077012, accuracy: 25 }
+const HALL = { latitude: 37.6439271, longitude: 127.1055381, accuracy: 25 }
 const s = await start({ port: 8899 }), browser = await chromium.launch(), base = 'http://localhost:8899', problems = []
 
 async function open(width, path = '/', height = width < 700 ? 780 : 900) {
@@ -86,7 +86,7 @@ async function votePage(width) {
     // 위치가 맞지 않으면 이유를 알려 주고, 고른 선택과 코드는 그대로 둔다.
     const ctx = page.context(), go = page.getByRole('button', { name: '투표 확정' }), refuse = async (text, name) => { await go.click(); await page.getByText(text).waitFor({ timeout: 16_000 }); await audit(page, `${width} ${name}`) }
     await ctx.setGeolocation({ latitude: 37.5665851, longitude: 126.9782043, accuracy: 25 }); await refuse(/1km 안으로 확인되지/, '먼 위치')
-    await ctx.setGeolocation({ ...HALL, latitude: 37.6425, longitude: 127.1077 }); await refuse(/실제 위치인지/, '꾸민 위치')
+    await ctx.setGeolocation({ ...HALL, latitude: 37.6439, longitude: 127.1055 }); await refuse(/실제 위치인지/, '꾸민 위치')
     await ctx.clearPermissions(); await refuse(/위치 권한이 꺼져/, '권한 거부'); await page.screenshot({ path: `${out}vote-denied-390.png`, fullPage: true })
     await ctx.grantPermissions(['geolocation']); await ctx.setGeolocation(HALL)
     await page.evaluate(() => { navigator.geolocation.watchPosition = f => f({ coords: {} }) }); await refuse(/확장 프로그램/, '위치 함수 변조'); await page.evaluate(() => { delete navigator.geolocation.watchPosition })

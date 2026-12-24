@@ -18,7 +18,7 @@ const connect = async (s, headers = { Origin: 'http://localhost' }) => {
 test('투표 시간은 비어 있고 확정 게시 전에는 열리지 않음', using({ open: false }, async s => {
   const v = await state(s), a = await s.admin()
   assert.equal(v.opens, null); assert.equal(v.closes, null)
-  assert.match((await s.call('/')).text, /홍명기홀/); assert.match((await s.call('/')).text, /투표 시간은 아직 정해지지 않았습니다/)
+  assert.match((await s.call('/')).text, /선교70주년기념관 대강당/); assert.match((await s.call('/')).text, /재학증명서/); assert.match((await s.call('/')).text, /투표 시간은 아직 정해지지 않았습니다/)
   assert.equal((await s.call('/api/admin', { cookie: a, body: { action: 'begin' } })).status, 409, '확정 게시 전에는 시작 불가')
   await window(s, -HOUR, HOUR)
   assert.equal((await state(s)).phase, 'setup')
@@ -88,13 +88,13 @@ test('현장 위치를 확인하지 않았거나 해외 IP면 투표할 수 없�
   for (const [p, want] of [['/vote', 'geolocation=(self)'], ['/', 'geolocation=()'], ['/admin', 'geolocation=()']]) assert.ok((await s.call(p)).headers.get('permissions-policy').includes(want), p)
 }))
 test('1km 안에서 정확하게 잰 위치만 현장으로 봄', () => {
-  const at = (latitude, longitude, accuracy = 20) => ({ latitude, longitude, accuracy }), hall = at(37.6422531, 127.1079012), gate = at(37.6387153, 127.1074841)
-  assert.ok(distance(37.6387153, 127.1074841) > 350 && distance(37.6387153, 127.1074841) < 450)
+  const at = (latitude, longitude, accuracy = 20) => ({ latitude, longitude, accuracy }), hall = at(37.6439271, 127.1055381), gate = at(37.6387153, 127.1074841)
+  assert.ok(distance(37.6387153, 127.1074841) > 550 && distance(37.6387153, 127.1074841) < 650)
   assert.equal(judge([hall]), null); assert.equal(judge([gate]), null); assert.equal(judge([at(37.7012345, 127.3012345, 3000), hall]), null, '처음에 부정확한 값은 무시')
-  assert.match(judge([]), /찾지 못했/); assert.match(judge([at(37.6422531, 127.1079012, 3000)]), /정확한 위치/)
-  assert.equal(judge([at(37.6512001, 127.1079012)]), null); assert.match(judge([at(37.6513501, 127.1079012)]), /1km/, '1km 바깥')
+  assert.match(judge([]), /찾지 못했/); assert.match(judge([at(37.6439271, 127.1055381, 3000)]), /정확한 위치/)
+  assert.equal(judge([at(37.6529001, 127.1055381)]), null); assert.match(judge([at(37.6530001, 127.1055381)]), /1km/, '1km 바깥')
   assert.match(judge([hall, at(37.5665851, 126.9782043)]), /1km/, '실제 위치와 가짜 위치가 섞이면 거절')
-  assert.match(judge([at(37.6423, 127.1079)]), /실제 위치/); assert.match(judge([at(37.6422531, 127.1079012, 1)]), /실제 위치/); assert.match(judge([at(NaN, NaN)]), /1km/)
+  assert.match(judge([at(37.6439, 127.1055)]), /실제 위치/); assert.match(judge([at(37.6439271, 127.1055381, 1)]), /실제 위치/); assert.match(judge([at(NaN, NaN)]), /1km/)
 })
 test('현장 코드 화면은 관리자만 열 수 있고 관리자 권한은 없음', using({}, async s => {
   assert.equal((await s.call('/api/screen')).status, 401); assert.equal((await s.call('/api/admin', { body: { action: 'screen' } })).status, 401)

@@ -77,7 +77,7 @@ export function Vote({ initial, ballot, privacy }: { initial: VoteStatus; ballot
               <div className="ballot picked"><div><span><b>{CHOICE[pick]}</b>{item && <small>{item[pick]}</small>}</span><i><Stamp /></i></div></div>
               <p><strong>확정한 뒤에는 바꾸거나 취소할 수 없습니다.</strong></p>
               <label>현장 코드 · 총회 현장 화면에 나온 숫자<input name="venue" className="otp" inputMode="numeric" autoComplete="off" pattern="[0-9]{5}" maxLength={5} required autoFocus placeholder="숫자 5자리" /></label>
-              <p className="fine">‘투표 확정’을 누르면 위치 권한을 묻습니다. ‘허용’을 눌러 주세요. 홍명기홀에서 1km 안에 있어야 투표할 수 있습니다. 위치는 휴대전화 안에서만 확인하며, 서버에는 1km 안에 있다는 결과만 보내고 저장하지 않습니다.</p>
+              <p className="fine">‘투표 확정’을 누르면 위치 권한을 묻습니다. ‘허용’을 눌러 주세요. 선교70주년기념관에서 1km 안에 있어야 투표할 수 있습니다. 위치는 휴대전화 안에서만 확인하며, 서버에는 1km 안에 있다는 결과만 보내고 저장하지 않습니다.</p>
               <button className="go" disabled={!!busy}>{busy || '투표 확정'}</button>
               <button type="button" className="text" disabled={!!busy} onClick={() => { setPick(null); setMsg('') }}>다시 고르기</button></form>}
             {step === 2 && <form key="pick" onSubmit={e => { e.preventDefault(); setMsg(''); setPick(new FormData(e.currentTarget).get('choice') as Choice) }}>
