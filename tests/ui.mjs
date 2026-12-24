@@ -63,6 +63,9 @@ async function flow(width) {
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await page.getByRole('button', { name: '공유하기' }).click(); await audit(page, `${width} 공유`)
   await d.getByRole('button', { name: '링크 복사' }).click(); await d.getByText(/복사했습니다/).waitFor(); await page.keyboard.press('Escape')
   await page.goto(base + '/privacy', { waitUntil: 'networkidle' }); await audit(page, `${width} /privacy`)
+  // 흰 바탕은 입장 QR에만 쓴다.
+  await page.goto(base + '/none', { waitUntil: 'networkidle' }); await page.getByText('없는 페이지입니다').waitFor(); await audit(page, `${width} 없는 페이지`); assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(19, 28, 46)')
+  if (width === 390) await page.screenshot({ path: `${out}none-390.png` })
   await page.context().close()
 }
 async function votePage(width) {
